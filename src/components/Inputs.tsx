@@ -72,7 +72,7 @@ export function QuantitySelector({ value, onChange, unit, step = 1, min = 0, max
     </Press>
   );
   return (
-    <View className="flex-row items-center justify-between gap-4" accessibilityLabel={`${label}: ${formatQty(value, unit)}`}>
+    <View className="flex-row items-center justify-between gap-4" accessibilityLabel={`${label}: ${formatQty(value, unit && t(unit))}`}>
       {button(Minus, t('Less'), subQty(value, step), value <= min)}
       <Animated.View style={style} className="flex-1 flex-row items-baseline justify-center gap-1.5">
         <TextInput

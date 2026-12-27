@@ -1,8 +1,10 @@
+import { MESSAGES, SINHALA } from './sinhala';
+
 export type Language = 'en' | 'si' | 'ta';
 
 /**
- * English, Sinhala, Tamil. The English text is the key used in the code; a text that is not listed here is
- * shown in English. Keep every {placeholder}. These translations still need a review by native speakers.
+ * English, Sinhala, Tamil. The English text is the key used in the code; a text that is not listed is shown in
+ * English. Sinhala is complete with sinhala.ts; Tamil covers only what is here. Keep every {placeholder}. These translations still need a review by native speakers.
  */
 export const ROWS: readonly (readonly [string, string, string])[] = [
   // Tabs and headings
@@ -249,7 +251,7 @@ export const ROWS: readonly (readonly [string, string, string])[] = [
   ['Expiry date', 'කල් ඉකුත්වන දිනය', 'காலாவதி தேதி'],
   ['Bill', 'බිල', 'பில்'],
   ['Gallery', 'ගැලරිය', 'கேலரி'],
-  ['Type it', 'ටයිප් කරන්න', 'தட்டச்சு'],
+  ['Type it', 'ලියන්න', 'தட்டச்சு'],
   ['Take picture', 'ඡායාරූපය ගන්න', 'படம் எடு'],
   ['Reading…', 'කියවමින්…', 'படிக்கிறது…'],
   ['Hold the barcode inside the frame', 'බාර්කෝඩ් එක රාමුව තුළ තබන්න', 'பட்டைக்குறியீட்டை சட்டகத்திற்குள் பிடிக்கவும்'],
@@ -467,4 +469,4 @@ export const ROWS: readonly (readonly [string, string, string])[] = [
 ];
 
 const column = (n: 1 | 2): Record<string, string> => Object.fromEntries(ROWS.map((r) => [r[0], r[n]]));
-export const STRINGS: Record<'si' | 'ta', Record<string, string>> = { si: column(1), ta: column(2) };
+export const STRINGS: Record<'si' | 'ta', Record<string, string>> = { si: { ...column(1), ...Object.fromEntries([...SINHALA, ...MESSAGES]) }, ta: column(2) };

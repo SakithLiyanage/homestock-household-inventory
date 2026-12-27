@@ -84,15 +84,18 @@ export function addMonths(day: string, n: number): string {
   return `${pad(year, 4)}-${pad(month)}-${pad(Math.min(d, daysInMonth(year, month)))}`;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTHS: readonly string[] = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let monthNames = MONTHS;
+/** The app shows months in the chosen language; the server never changes them. */
+export const setMonthNames = (names: readonly string[]): void => { monthNames = names; };
 
 export function formatDay(day: string, options: { year?: boolean } = {}): string {
   const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]}${options.year === false ? '' : ` ${y}`}`;
+  return `${d} ${monthNames[m - 1]}${options.year === false ? '' : ` ${y}`}`;
 }
 export function formatMonth(month: string, options: { year?: boolean } = {}): string {
   const [y = 0, m = 1] = month.split('-').map(Number);
-  return `${MONTHS[m - 1]}${options.year === false ? '' : ` ${y}`}`;
+  return `${monthNames[m - 1]}${options.year === false ? '' : ` ${y}`}`;
 }
 /** Never invents a day for month-only dates. */
 export const formatFlexible = (d: FlexibleDate): string =>

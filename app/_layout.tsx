@@ -30,12 +30,14 @@ function useReminders() {
   const ready = useData((s) => s.ready);
   const householdId = useData((s) => s.householdId);
   const preferences = useSession((s) => s.preferences);
+  const language = useSettings((s) => s.language);
+  useEffect(() => { void setupChannels().catch(() => undefined); }, [language]);
   useEffect(() => {
     if (!ready || !householdId) return;
     const timezone = view.households[householdId]?.timezone ?? 'Asia/Colombo';
     const timer = setTimeout(() => { scheduleReminders(view, preferences, timezone).catch(() => undefined); }, 1500);
     return () => clearTimeout(timer);
-  }, [view.inventoryBatches, view.products, preferences, ready, householdId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view.inventoryBatches, view.products, preferences, ready, householdId, language]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (householdId) void registerPush(householdId); }, [householdId]);
 }
 
@@ -85,7 +87,6 @@ export default function RootLayout() {
   const status = useSession((s) => s.status);
   useEffect(() => {
     wakeServer();
-    void setupChannels().catch(() => undefined);
     loadSettings().catch(() => undefined).then(restoreSession).finally(() => setSettled(true));
   }, []);
   const ready = (fontsReady || !!fontError) && settled && status !== 'loading';

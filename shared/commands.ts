@@ -1,4 +1,4 @@
-import { diffDays, effectiveDay, formatMonth } from './dates';
+import { diffDays, effectiveDay } from './dates';
 import { allocateFefo, type Allocation } from './inventory';
 import { addQty, lineTotal, proportionalValue, subQty } from './numbers';
 import type { CommandInput, CommandName, CommandPayload } from './schemas';
@@ -318,7 +318,7 @@ const handlers: { [N in CommandName]: Handler<N> } = {
     const existing = (await tx.find('budgets', { month: p.month }))[0];
     if (existing) await tx.update('budgets', existing._id, { amount: p.amount });
     else await tx.insert('budgets', p);
-    await log(tx, ctx, 'budget.set', null, { amount: p.amount, month: formatMonth(p.month) });
+    await log(tx, ctx, 'budget.set', null, { amount: p.amount, month: p.month });
   },
 
   async 'list.create'(tx, p, ctx) {

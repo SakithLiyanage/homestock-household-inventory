@@ -4,10 +4,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
-
-/** The logo, also in assets/logo.svg: one line that is both a house and a G, with a fresh leaf above its shelf. */
-const HOUSE = 'M83 42 50 15 17 42V76a9 9 0 0 0 9 9H74a9 9 0 0 0 9-9V66H54';
-const LEAF = 'M39 58C32 44 41 33 60 34.5 62.5 51 54 61 39 58Z';
+import { HOUSE, LEAF } from './Logo';
 
 /** Continues the native splash without a jump. Once the app is ready the leaf grows, and in under a second the screen is gone. */
 export function AnimatedSplash({ ready }: { ready: boolean }) {

@@ -173,12 +173,12 @@ export function useActivityText() {
       case 'stock.consumed': return t('used {amount} of {name}', { amount, name });
       case 'stock.discarded': return t('threw away {amount} of {name}', { amount, name });
       case 'stock.adjusted': return t('corrected the amount of {name}', { name });
-      case 'stock.moved': return t('moved {name} to {location}', { name, location: String(p['location'] ?? '') });
+      case 'stock.moved': return t('moved {name} to {location}', { name, location: t(String(p['location'] ?? '')) });
       case 'stock.undone': return t('undid a change to {name}', { name });
       case 'expense.added': return store ? t('spent {money} at {store}', { money, store }) : t('spent {money}', { money });
       case 'expense.updated': return t('changed an expense of {money}', { money });
       case 'expense.deleted': return t('deleted an expense of {money}', { money });
-      case 'budget.set': return t('set the budget for {month} to {money}', { month: p['month'] ? formatMonth(String(p['month'])) : '', money });
+      case 'budget.set': return t('set the budget for {month} to {money}', { month: /^\d{4}-/.test(String(p['month'])) ? formatMonth(String(p['month'])) : String(p['month'] ?? ''), money });
       case 'list.created': return t('started the list {name}', { name });
       case 'list.updated': return t('put {item} on {name}', { item: String(p['item'] ?? ''), name });
       case 'list.deleted': return t('deleted the list {name}', { name });

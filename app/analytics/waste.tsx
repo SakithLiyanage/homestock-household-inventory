@@ -54,7 +54,7 @@ export default function WasteAnalytics() {
           {s.trend.length > 1 ? <Section title={t('Value each month')}><Surface className="p-4"><BarChart key={`${from}${to}`} title={t('Value each month')} format={money} points={s.trend.map((p, i) => ({ key: p.key, value: p.total, tick: s.trend.length > 9 && i % 3 ? '' : formatMonth(p.key, { year: false }), name: formatMonth(p.key) }))} /></Surface></Section> : null}
           {s.topProducts.length ? (
             <Section title={t('Wasted most')}>
-              <Surface>{s.topProducts.slice(0, 6).map((p, i) => <ListRow key={p.productId} first={i === 0} title={p.name} subtitle={`${formatQty(p.quantity, t(p.unit))}  ·  ${t('{n} times', { n: p.count })}`} right={p.value ? <Text variant="strong">{money(p.value)}</Text> : undefined} onPress={products[p.productId] ? () => router.push(`/products/${p.productId}`) : undefined} />)}</Surface>
+              <Surface>{s.topProducts.slice(0, 6).map((p, i) => <ListRow key={p.productId} first={i === 0} title={p.name === 'Deleted product' ? t('Deleted product') : p.name} subtitle={`${formatQty(p.quantity, t(p.unit))}  ·  ${t('{n} times', { n: p.count })}`} right={p.value ? <Text variant="strong">{money(p.value)}</Text> : undefined} onPress={products[p.productId] ? () => router.push(`/products/${p.productId}`) : undefined} />)}</Surface>
             </Section>
           ) : null}
           {reasons.length ? <Section title={t('Why')}><Surface className="p-4"><ShareBars rows={reasons} format={(v) => t('{n} times', { n: v })} /></Surface></Section> : null}

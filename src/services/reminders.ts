@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { todayIn } from '@shared/dates';
 import type { NotificationPreferences } from '@shared/types';
 import type { View } from '@/database/replica';
+import { t } from '@/i18n';
 import { planReminders } from './reminderPlan';
 
 Notifications.setNotificationHandler({
@@ -11,8 +12,8 @@ Notifications.setNotificationHandler({
 
 export async function setupChannels(): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('expiry', { name: 'Expiry reminders', importance: Notifications.AndroidImportance.HIGH });
-  await Notifications.setNotificationChannelAsync('household', { name: 'Family updates', importance: Notifications.AndroidImportance.DEFAULT });
+  await Notifications.setNotificationChannelAsync('expiry', { name: t('Expiry reminders'), importance: Notifications.AndroidImportance.HIGH });
+  await Notifications.setNotificationChannelAsync('household', { name: t('Family updates'), importance: Notifications.AndroidImportance.DEFAULT });
 }
 
 let lastPlan = '';

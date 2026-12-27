@@ -34,9 +34,9 @@ export default function Notifications() {
           {items.map((n, i) => {
             const Icon = ICON[n.type];
             return (
-              <Press key={n._id} scale={0.99} onPress={() => open(n)} accessibilityLabel={`${n.read ? '' : `${t('New')}. `}${n.title}. ${n.body}`} className={`flex-row gap-3.5 px-4 py-3.5 ${i ? 'border-t border-line' : ''}`}>
+              <Press key={n._id} scale={0.99} onPress={() => open(n)} accessibilityLabel={`${n.read ? '' : `${t('New')}. `}${t(n.title)}. ${t(n.body)}`} className={`flex-row gap-3.5 px-4 py-3.5 ${i ? 'border-t border-line' : ''}`}>
                 <View className="h-10 w-10 items-center justify-center rounded-full bg-tint"><Icon size={20} color={c.accent} /></View>
-                <View className="flex-1 gap-0.5"><Text variant={n.read ? 'body' : 'strong'}>{n.title}</Text>{n.body ? <Text variant="label" tone="muted">{n.body}</Text> : null}<Text variant="caption" tone="muted">{ago(n.createdAt)}</Text></View>
+                <View className="flex-1 gap-0.5"><Text variant={n.read ? 'body' : 'strong'}>{t(n.title)}</Text>{n.body ? <Text variant="label" tone="muted">{t(n.body)}</Text> : null}<Text variant="caption" tone="muted">{ago(n.createdAt)}</Text></View>
                 {n.read ? null : <View className="mt-2 h-2.5 w-2.5 rounded-full bg-accent" />}
               </Press>
             );

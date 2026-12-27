@@ -3,6 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import Animated, { interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Illustration, PrimaryButton, Text, TextButton, type IllustrationName } from '@/components';
+import { LanguageSwitch } from '@/features/auth/LanguageSwitch';
 import { useT } from '@/i18n';
 import { changeSettings } from '@/stores/settings';
 
@@ -50,7 +51,7 @@ export default function Welcome() {
   const settle = (offset: number) => { current.current = Math.round(offset / width); setPage(current.current); };
   return (
     <View className="flex-1 bg-bg" style={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20 }}>
-      <View className="h-12 items-end px-4">{last ? null : <TextButton compact label={t('Skip')} onPress={finish} />}</View>
+      <View className="h-12 flex-row items-center justify-between px-4"><LanguageSwitch />{last ? null : <TextButton compact label={t('Skip')} onPress={finish} />}</View>
       <Animated.ScrollView ref={scroller} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScroll={onScroll} scrollEventThrottle={16} onMomentumScrollEnd={(e) => settle(e.nativeEvent.contentOffset.x)}>
         {PAGES.map((p, i) => <Page key={p.art} index={i} x={x} width={width} page={p} />)}
       </Animated.ScrollView>

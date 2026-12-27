@@ -39,7 +39,7 @@ export default function Security() {
         </View>
       </Section>
       <Section title={t('Where you are logged in')}>
-        {devices ? <Surface>{devices.map((d, i) => <ListRow key={d._id} first={i === 0} icon={Smartphone} title={d.deviceName} subtitle={d.current ? t('This phone') : t('Last used {date}', { date: formatDay(d.lastUsedAt.slice(0, 10)) })} chevron={false} right={d.current ? undefined : <Text variant="strong" tone="danger">{t('Log out')}</Text>} onPress={d.current ? undefined : () => void end(d)} />)}</Surface>
+        {devices ? <Surface>{devices.map((d, i) => <ListRow key={d._id} first={i === 0} icon={Smartphone} title={t(d.deviceName)} subtitle={d.current ? t('This phone') : t('Last used {date}', { date: formatDay(d.lastUsedAt.slice(0, 10)) })} chevron={false} right={d.current ? undefined : <Text variant="strong" tone="danger">{t('Log out')}</Text>} onPress={d.current ? undefined : () => void end(d)} />)}</Surface>
           : failed ? <ErrorState onRetry={load} /> : <LoadingSkeleton count={2} height={60} />}
       </Section>
     </Screen>

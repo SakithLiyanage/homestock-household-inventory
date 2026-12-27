@@ -39,9 +39,9 @@ export function ExpiryTag({ days, bucket, expiry }: { days: number | null; bucke
   const { box, tone } = TAG[bucket];
   const Icon = tone === 'danger' ? TriangleAlert : Clock;
   return (
-    <View className={`flex-row items-center gap-1.5 self-start rounded-full ${box ? `${box} px-2.5 py-1` : ''}`}>
+    <View className={`flex-row items-center max-w-full gap-1.5 self-start rounded-2xl ${box ? `${box} px-2.5 py-1` : ''}`}>
       {bucket !== 'none' ? <Icon size={14} color={tone === 'danger' ? c.dangerInk : tone === 'warn' ? c.warnInk : c.muted} /> : null}
-      <Text variant="captionStrong" tone={tone}>{text(days, expiry)}</Text>
+      <Text variant="captionStrong" tone={tone} className="shrink">{text(days, expiry)}</Text>
     </View>
   );
 }
@@ -55,7 +55,7 @@ export const InventoryCard = memo(function InventoryCard({ item }: { item: Stock
   const locations = useLocations();
   const { product, total, days, bucket, next, low, batches } = item;
   return (
-    <Press scale={0.985} onPress={() => router.push(`/products/${product._id}`)} accessibilityLabel={`${product.name}, ${formatQty(total, product.unit)}`} accessibilityHint={t('Opens the product')} className="flex-row items-center gap-3.5 rounded-card bg-surface p-3.5">
+    <Press scale={0.985} onPress={() => router.push(`/products/${product._id}`)} accessibilityLabel={`${product.name}, ${formatQty(total, t(product.unit))}`} accessibilityHint={t('Opens the product')} className="flex-row items-center gap-3.5 rounded-card bg-surface p-3.5">
       <ProductImage url={product.imageUrl} icon={categories.map[product.categoryId ?? '']?.icon} size={60} />
       <View className="flex-1 gap-1">
         <Text variant="strong" numberOfLines={2}>{product.name}</Text>
@@ -77,13 +77,14 @@ export const InventoryCard = memo(function InventoryCard({ item }: { item: Stock
 /** Inventory tile (grid view). */
 export const ProductCard = memo(function ProductCard({ item, width }: { item: StockItem; width: number }) {
   const router = useRouter();
+  const t = useT();
   const categories = useCategories();
   const { product, total, days, bucket, next } = item;
   return (
-    <Press onPress={() => router.push(`/products/${product._id}`)} accessibilityLabel={`${product.name}, ${formatQty(total, product.unit)}`} className="gap-2 rounded-card bg-surface p-3">
+    <Press onPress={() => router.push(`/products/${product._id}`)} accessibilityLabel={`${product.name}, ${formatQty(total, t(product.unit))}`} className="gap-2 rounded-card bg-surface p-3">
       <View style={{ width: width - 24 }}><ProductImage url={product.imageUrl} icon={categories.map[product.categoryId ?? '']?.icon} size={width - 24} /></View>
       <Text variant="strong" numberOfLines={2} className="min-h-[46px]">{product.name}</Text>
-      <Text variant="label" tone="muted">{formatQty(total, product.unit)}</Text>
+      <Text variant="label" tone="muted">{formatQty(total, t(product.unit))}</Text>
       <ExpiryTag days={days} bucket={bucket} expiry={next?.expiry} />
     </Press>
   );
@@ -100,12 +101,12 @@ export const ExpiryCard = memo(function ExpiryCard({ item, onUse }: { item: Expi
       <ProductImage url={product.imageUrl} icon={categories.map[product.categoryId ?? '']?.icon} size={52} />
       <View className="flex-1 gap-1">
         <Text variant="strong" numberOfLines={1}>{product.name}</Text>
-        <Text variant="caption" tone="muted">{formatQty(batch.quantity, t(product.unit))}{batch.expiry ? `  ·  ${formatFlexible(batch.expiry)}` : ''}</Text>
+        <Text variant="caption" tone="muted">{formatQty(batch.quantity, t(product.unit))}{batch.expiry ? `  ·  ${batch.expiry.precision === 'day' && days !== null && days < 300 ? formatDay(batch.expiry.value, { year: false }) : formatFlexible(batch.expiry)}` : ''}</Text>
         <ExpiryTag days={days} bucket={bucket} expiry={batch.expiry} />
       </View>
       {onUse ? (
-        <Press onPress={onUse} feedback accessibilityLabel={t('Use {name}', { name: product.name })} className="min-h-[48px] flex-row items-center gap-1.5 rounded-field bg-tint px-4">
-          <Check size={18} color={c.accent} /><Text variant="strong" tone="accent">{t('Use')}</Text>
+        <Press onPress={onUse} feedback accessibilityLabel={t('Use {name}', { name: product.name })} className="min-h-[48px] flex-row items-center gap-1.5 rounded-field bg-tint px-3">
+          <Check size={18} color={c.accent} /><Text variant="label" tone="accent">{t('Use')}</Text>
         </Press>
       ) : null}
     </Press>
