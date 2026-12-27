@@ -241,7 +241,7 @@ export const ROWS: readonly (readonly [string, string, string])[] = [
   ['{names} and {n} more', '{names} සහ තවත් {n}', '{names} மற்றும் மேலும் {n}'],
 
   // Scanner
-  ['Let HomeStock use the camera', 'HomeStock හට කැමරාවට අවසර දෙන්න', 'HomeStock கேமராவைப் பயன்படுத்த அனுமதிக்கவும்'],
+  ['Let Gedara use the camera', 'Gedara හට කැමරාවට අවසර දෙන්න', 'Gedara கேமராவைப் பயன்படுத்த அனுமதிக்கவும்'],
   ['It reads barcodes, dates and bills. Text is read on this phone. A photo is only saved if you save the product or bill.', 'එය බාර්කෝඩ්, දින සහ බිල්පත් කියවයි. කියවීම මේ දුරකථනයේම සිදු වේ. ඔබ සුරැකුවහොත් පමණක් ඡායාරූපය තබා ගනී.', 'இது பட்டைக்குறியீடு, தேதி, பில்களைப் படிக்கும். இந்தத் தொலைபேசியிலேயே படிக்கப்படும். நீங்கள் சேமித்தால் மட்டுமே படம் சேமிக்கப்படும்.'],
   ['Allow camera', 'කැමරාවට අවසර දෙන්න', 'கேமராவை அனுமதி'],
   ['Barcode', 'බාර්කෝඩ්', 'பட்டைக்குறியீடு'],

@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "HomeStock",
-    "slug": "homestock",
+    "name": "Gedara",
+    "slug": "gedara",
     "version": "1.0.0",
     "orientation": "portrait",
-    "scheme": "homestock",
+    "scheme": "gedara",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/images/icon.png",
     "backgroundColor": "#F4F4E9",
     "android": {
-      "package": "com.homestock.app",
+      "package": "com.gedara.app",
       "adaptiveIcon": {
         "backgroundColor": "#183D32",
         "foregroundImage": "./assets/images/adaptive-foreground.png",
@@ -20,7 +20,7 @@
       ]
     },
     "ios": {
-      "bundleIdentifier": "com.homestock.app",
+      "bundleIdentifier": "com.gedara.app",
       "supportsTablet": true
     },
     "plugins": [
@@ -36,22 +36,22 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "HomeStock uses the camera to scan barcodes, product labels, expiry dates and receipts.",
+          "cameraPermission": "Gedara uses the camera to scan barcodes, product labels, expiry dates and receipts.",
           "recordAudioAndroid": true
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "HomeStock lets you pick product and receipt photos.",
-          "microphonePermission": "HomeStock uses the microphone for voice commands."
+          "photosPermission": "Gedara lets you pick product and receipt photos.",
+          "microphonePermission": "Gedara uses the microphone for voice commands."
         }
       ],
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "HomeStock uses the microphone for voice commands.",
-          "speechRecognitionPermission": "HomeStock turns your voice commands into text."
+          "microphonePermission": "Gedara uses the microphone for voice commands.",
+          "speechRecognitionPermission": "Gedara turns your voice commands into text."
         }
       ],
       [

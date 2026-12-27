@@ -186,7 +186,7 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
   if (!permission.granted) {
     return (
       <View className="flex-1 justify-center bg-bg px-5" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        <EmptyState illustration="shelf" title={t('Let HomeStock use the camera')} message={t('It reads barcodes, dates and bills. Text is read on this phone. A photo is only saved if you save the product or bill.')}
+        <EmptyState illustration="shelf" title={t('Let Gedara use the camera')} message={t('It reads barcodes, dates and bills. Text is read on this phone. A photo is only saved if you save the product or bill.')}
           action={(
             <View className="gap-2">
               <PrimaryButton label={permission.canAskAgain ? t('Allow camera') : t('Open settings')} onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings())} />

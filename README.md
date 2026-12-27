@@ -1,4 +1,4 @@
-# HomeStock
+# Gedara
 
 Know what is at home, use it before it expires, and see what the family spends. An Android-first app (Expo, React Native) with its own API
 (Node, Express, MongoDB). It works offline and shares one home between family members.

@@ -14,12 +14,12 @@ const schema = z.object({
   CORS_ORIGINS: z.string().default(''),
   RATE_LIMIT: z.enum(['on', 'off']).default('on'),
   SMTP_URL: optional,
-  MAIL_FROM: z.string().default('HomeStock <no-reply@homestock.local>'),
+  MAIL_FROM: z.string().default('Gedara <no-reply@gedara.local>'),
   /** cloudinary://key:secret@cloud. Without it photos go to UPLOAD_DIR if that is set, otherwise into the database. */
   CLOUDINARY_URL: optional,
   UPLOAD_DIR: optional,
   OFF_BASE_URL: z.url().default('https://world.openfoodfacts.org'),
-  OFF_USER_AGENT: z.string().default('HomeStock/1.0'),
+  OFF_USER_AGENT: z.string().default('Gedara/1.0'),
   EXPO_ACCESS_TOKEN: optional,
   /** Lets a scheduler call GET /internal/digest. Only for hosts where the server does not keep running, such as Vercel. */
   CRON_SECRET: z.string().trim().transform((v) => v || undefined).pipe(z.string().min(16, 'must be at least 16 characters').optional()).optional(),

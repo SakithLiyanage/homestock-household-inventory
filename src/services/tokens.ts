@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 export interface TokenPair { accessToken: string; refreshToken: string; accessExpiresAt: string }
 
-const KEY = 'homestock.tokens';
+const KEY = 'gedara.tokens';
 let cache: TokenPair | null | undefined;
 
 /** Kept in the Android Keystore / iOS Keychain, never in the app database. */

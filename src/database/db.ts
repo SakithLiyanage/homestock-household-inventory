@@ -11,7 +11,7 @@ let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function database(): Promise<SQLite.SQLiteDatabase> {
   opening ??= (async () => {
-    const db = await SQLite.openDatabaseAsync('homestock.db');
+    const db = await SQLite.openDatabaseAsync('gedara.db');
     await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     const version = (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
     if (version < 1) {

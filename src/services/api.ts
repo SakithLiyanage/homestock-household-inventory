@@ -17,7 +17,7 @@ export class ApiError extends Error {
 /** Long, because a server on a free plan sleeps and needs about a minute to wake up. Without internet, requests fail at once anyway. */
 const TIMEOUT_MS = 90_000;
 const SLOW_MS = 7_000;
-const offline = () => new ApiError('NETWORK', 'No connection to HomeStock. Check your internet and try again');
+const offline = () => new ApiError('NETWORK', 'No connection to Gedara. Check your internet and try again');
 
 let onSessionExpired: () => void = () => undefined;
 export const setSessionExpiredHandler = (handler: () => void) => { onSessionExpired = handler; };

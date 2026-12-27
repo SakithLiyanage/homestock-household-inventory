@@ -19,7 +19,7 @@ export default function Privacy() {
     setBusy(true);
     await attempt(async () => {
       const data = await api<object>('/users/me/export');
-      const file = new File(Paths.cache, 'homestock-export.json');
+      const file = new File(Paths.cache, 'gedara-export.json');
       if (file.exists) file.delete();
       file.create();
       file.write(JSON.stringify(data, null, 2));

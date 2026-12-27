@@ -33,7 +33,7 @@ export function ReminderPrompt({ always = false }: { always?: boolean }) {
   return (
     <View className="gap-3 rounded-card bg-tint p-5">
       <Text variant="subheading">{t('Get reminded before food expires')}</Text>
-      <Text>{state === 'blocked' ? t('Notifications are blocked for HomeStock. Open the phone settings to allow them.') : t('One short message in the morning, only when something needs to be used. It works without internet.')}</Text>
+      <Text>{state === 'blocked' ? t('Notifications are blocked for Gedara. Open the phone settings to allow them.') : t('One short message in the morning, only when something needs to be used. It works without internet.')}</Text>
       <ButtonPair>
         <PrimaryButton compact label={state === 'blocked' ? t('Open settings') : t('Turn on')} onPress={() => void allow()} />
         {always ? null : <SecondaryButton compact label={t('Not now')} onPress={() => setHidden(true)} />}

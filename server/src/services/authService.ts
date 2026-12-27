@@ -38,7 +38,7 @@ export async function requestReset(email: string): Promise<void> {
   const code = newResetCode();
   user.reset = { codeHash: sha256(`${user._id}:${code}`), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000), attempts: 0 };
   await user.save();
-  await sendMail(email, 'Your HomeStock reset code', `Your password reset code is ${code}.\n\nIt works for ${RESET_MINUTES} minutes. If you did not ask for it, you can ignore this email.`);
+  await sendMail(email, 'Your Gedara reset code', `Your password reset code is ${code}.\n\nIt works for ${RESET_MINUTES} minutes. If you did not ask for it, you can ignore this email.`);
 }
 
 export async function resetPassword(input: z.infer<typeof resetSchema>): Promise<void> {

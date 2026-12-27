@@ -28,7 +28,7 @@ export default function Invite() {
     await attempt(async () => setInvite(await api<{ code: string; expiresAt: string }>('/households/current/invitations', { method: 'POST', householdId: household?._id, body: { role } })));
     setBusy(false);
   };
-  const share = () => void attempt(() => Share.share({ message: t('Join {home} on HomeStock. Install the app, choose “Join my family” and enter this code: {code}', { home: household?.name ?? '', code: pretty }) }));
+  const share = () => void attempt(() => Share.share({ message: t('Join {home} on Gedara. Install the app, choose “Join my family” and enter this code: {code}', { home: household?.name ?? '', code: pretty }) }));
 
   if (invite) {
     return (

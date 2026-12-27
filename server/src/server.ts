@@ -23,7 +23,7 @@ export async function start(uri = env.MONGODB_URI, port = env.PORT): Promise<{ h
   const digest = () => runDigests().catch((error) => logger.error({ error }, 'expiry digest failed'));
   const job = schedule('5 * * * *', digest);
   void digest();
-  logger.info(`HomeStock API listening on port ${port}`);
+  logger.info(`Gedara API listening on port ${port}`);
   return {
     http,
     async stop() {

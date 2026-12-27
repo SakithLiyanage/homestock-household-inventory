@@ -33,7 +33,7 @@ subst "${letter}:" $scratch
 if ($LASTEXITCODE -ne 0) { throw "Could not map ${letter}:" }
 try {
   if (-not $env:JAVA_HOME) { $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr" }
-  $env:HOMESTOCK_CXX_DIR = "${letter}:/"
+  $env:GEDARA_CXX_DIR = "${letter}:/"
   Set-Location $root
   if ($Clean -or -not (Test-Path "$root\android\gradlew.bat")) {
     $env:CI = "1"

@@ -12,7 +12,7 @@ export default function Appearance() {
       <FieldFrame label={t('Language')}><LanguageChips /></FieldFrame>
       {language !== 'en' ? <Text variant="caption" tone="muted">{t('Texts that are not translated yet are shown in English.')}</Text> : null}
       <FieldFrame label={t('Colours')}><FilterChips inset={false} value={theme} onChange={(v) => changeSettings({ theme: v })} options={[{ value: 'system', label: t('Same as phone') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }]} /></FieldFrame>
-      <Text tone="muted">{t('HomeStock follows the text size and the “reduce motion” setting of your phone.')}</Text>
+      <Text tone="muted">{t('Gedara follows the text size and the “reduce motion” setting of your phone.')}</Text>
     </Screen>
   );
 }
