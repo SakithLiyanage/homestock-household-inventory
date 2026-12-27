@@ -1,0 +1,88 @@
+{
+  "expo": {
+    "name": "HomeStock",
+    "slug": "homestock",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "homestock",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
+    "backgroundColor": "#F4F4E9",
+    "android": {
+      "package": "com.homestock.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#183D32",
+        "foregroundImage": "./assets/images/adaptive-foreground.png",
+        "monochromeImage": "./assets/images/adaptive-monochrome.png"
+      },
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.homestock.app",
+      "supportsTablet": true
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#183D32",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "HomeStock uses the camera to scan barcodes, product labels, expiry dates and receipts.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HomeStock lets you pick product and receipt photos.",
+          "microphonePermission": "HomeStock uses the microphone for voice commands."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "HomeStock uses the microphone for voice commands.",
+          "speechRecognitionPermission": "HomeStock turns your voice commands into text."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#367B58",
+          "defaultChannel": "household"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-localization",
+      "expo-font",
+      "expo-image",
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      "./plugins/with-short-cxx"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
