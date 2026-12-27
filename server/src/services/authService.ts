@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { loginSchema, registerSchema, resetSchema } from '@shared/schemas';
 import { User } from '../models/index';
 import { sendMail } from '../integrations/mailer';
+import { background } from '../utils/background';
 import { burnPasswordCheck, hashPassword, newResetCode, sha256, verifyPassword } from '../utils/crypto';
 import { badRequest, conflict, HttpError, unauthorized } from '../utils/errors';
 import { revokeAll, startSession, type TokenPair } from './tokenService';
@@ -38,7 +39,8 @@ export async function requestReset(email: string): Promise<void> {
   const code = newResetCode();
   user.reset = { codeHash: sha256(`${user._id}:${code}`), expiresAt: new Date(Date.now() + RESET_MINUTES * 60_000), attempts: 0 };
   await user.save();
-  await sendMail(email, 'Your Gedara reset code', `Your password reset code is ${code}.\n\nIt works for ${RESET_MINUTES} minutes. If you did not ask for it, you can ignore this email.`);
+  // Not waited for: a slower answer would give away that the account exists.
+  background(sendMail(email, 'Your Gedara reset code', `Your password reset code is ${code}.\n\nIt works for ${RESET_MINUTES} minutes. If you did not ask for it, you can ignore this email.`), 'reset email failed');
 }
 
 export async function resetPassword(input: z.infer<typeof resetSchema>): Promise<void> {
