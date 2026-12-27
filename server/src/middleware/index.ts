@@ -9,6 +9,7 @@ import { HouseholdGone } from '../repositories/mongoTx';
 import { verifyAccessToken } from '../services/tokenService';
 import { badRequest, forbidden, HttpError, notFound, unauthorized } from '../utils/errors';
 import { logger } from '../utils/logger';
+import { DatabaseStore } from './rateStore';
 
 declare global {
   namespace Express {
@@ -58,8 +59,10 @@ export function parse<S extends z.ZodType>(schema: S, value: unknown): z.output<
 const off = env.RATE_LIMIT === 'off';
 const limited = (message: string) => ({ error: { code: 'RATE_LIMITED', message } });
 export const generalLimit = rateLimit({ windowMs: 60_000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, skip: () => off, message: limited('Too many requests. Please wait a moment') });
+let limits = 0;
+/** For anything that could be used to guess a password or a code. */
 export const authLimit = (limit: number) =>
-  rateLimit({ windowMs: 15 * 60_000, limit, standardHeaders: 'draft-8', legacyHeaders: false, skip: () => off, message: limited('Too many attempts. Please wait a few minutes and try again') });
+  rateLimit({ store: new DatabaseStore(`auth${++limits}`), windowMs: 15 * 60_000, limit, standardHeaders: 'draft-8', legacyHeaders: false, skip: () => off, message: limited('Too many attempts. Please wait a few minutes and try again') });
 
 export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 5 } }).single('file');
 

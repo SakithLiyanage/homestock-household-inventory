@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import cors from 'cors';
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
@@ -5,11 +6,13 @@ import mongoose from 'mongoose';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
 import { generalLimit, missing, onError } from './middleware/index';
+import { unauthorized } from './utils/errors';
 import { authRoutes, householdRoutes, userRoutes } from './routes/account';
 import {
   analyticsRoutes, batchRoutes, budgetRoutes, consumptionRoutes, expenseRoutes, fileRoutes, inventoryRoutes, notificationRoutes,
   productRoutes, shoppingRoutes, syncRoutes, wasteRoutes,
 } from './routes/data';
+import { runDigests } from './services/notificationService';
 import { logger } from './utils/logger';
 
 export function createApp(): Express {
@@ -28,6 +31,14 @@ export function createApp(): Express {
   });
 
   app.use(generalLimit);
+  if (env.CRON_SECRET) {
+    const expected = Buffer.from(`Bearer ${env.CRON_SECRET}`);
+    app.get('/internal/digest', async (req, res) => {
+      const given = Buffer.from(req.headers.authorization ?? '');
+      if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw unauthorized();
+      res.json({ households: await runDigests() });
+    });
+  }
   app.use(express.json({ limit: '1mb' }));
 
   const v1 = Router();

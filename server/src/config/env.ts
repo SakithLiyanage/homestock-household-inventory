@@ -21,6 +21,8 @@ const schema = z.object({
   OFF_BASE_URL: z.url().default('https://world.openfoodfacts.org'),
   OFF_USER_AGENT: z.string().default('HomeStock/1.0'),
   EXPO_ACCESS_TOKEN: optional,
+  /** Lets a scheduler call GET /internal/digest. Only for hosts where the server does not keep running, such as Vercel. */
+  CRON_SECRET: z.string().trim().transform((v) => v || undefined).pipe(z.string().min(16, 'must be at least 16 characters').optional()).optional(),
 });
 export type Env = z.infer<typeof schema>;
 

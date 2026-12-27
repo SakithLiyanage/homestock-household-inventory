@@ -5,7 +5,7 @@ import { commandSchemas, type CommandName } from '@shared/schemas';
 import { can, type Household, type Role } from '@shared/types';
 import { SyncOperation } from '../models/index';
 import { householdTransaction } from '../repositories/mongoTx';
-import { logger } from '../utils/logger';
+import { background } from '../utils/background';
 import { emitChange } from '../sockets/hub';
 import { afterCommand } from './notificationService';
 
@@ -66,6 +66,6 @@ export async function execute(actor: Actor, op: IncomingOperation): Promise<Oper
   if (!applied) return { opId: op.opId, status: 'duplicate' };
 
   emitChange(actor.householdId, applied.seq);
-  afterCommand(actor, op.type, parsed.data, op.opId, applied.household).catch((error) => logger.error({ error }, 'notification hook failed'));
+  background(afterCommand(actor, op.type, parsed.data, op.opId, applied.household), 'notification hook failed');
   return { opId: op.opId, status: 'applied' };
 }

@@ -22,6 +22,22 @@ server also uses `shared/`:
 | Start | `npm --prefix server start` |
 | Health check | `GET /health` |
 
+### On Vercel (free plan, no server to keep running)
+
+`server/vercel.json` holds the settings; the server runs in Mumbai (`bom1`).
+
+1. Import the repository in Vercel and set **Root Directory** to `server`. Leave "Include files outside the root directory" on: the server uses `shared/`.
+2. Add these variables for Production: `NODE_ENV=production`, `TRUST_PROXY=1`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `CRON_SECRET`.
+3. In Atlas, Network Access must allow `0.0.0.0/0`, because the free plan has no fixed address. The database password is then the only lock: use a long random one that is not used anywhere else.
+
+What is different from a normal server:
+
+- Several copies may run at once and pause between requests. Live events (`liveEvents`) and login limits (`rateLimits`) therefore go through the database, and work after a response is registered with `waitUntil`.
+- The expiry digest runs once a day, between 07:30 and 08:30 in Sri Lanka. Opening the notifications also catches up.
+- Live connections end after 5 minutes at most; the app reconnects and syncs by itself.
+- Uploads are limited to 4.5 MB. The app shrinks photos well below that.
+- An open app keeps a copy running, which counts towards the free monthly allowance. Vercel pauses the server when that is used up. The free plan is for personal use only.
+
 ### Server environment
 
 | Variable | Needed | Meaning |
@@ -33,6 +49,7 @@ server also uses `shared/`:
 | `TRUST_PROXY` | yes on most hosts | the number of proxies in front of the server, otherwise rate limits treat everyone as one visitor. The request log shows it as `hops` |
 | `SMTP_URL`, `MAIL_FROM` | for password reset | without them, reset emails cannot be sent |
 | `CLOUDINARY_URL` | no | keeps photos in Cloudinary. Without it they are kept in the database: about 3,000 photos fill a free Atlas cluster |
+| `CRON_SECRET` | only on Vercel | at least 16 letters and numbers; protects `GET /internal/digest` |
 | `UPLOAD_DIR` | no | a folder for photos instead. Only for a server with a disk of its own; many hosts erase files on every restart |
 | `EXPO_ACCESS_TOKEN` | no | only if enhanced push security is on in Expo |
 | `ACCESS_TOKEN_MINUTES`, `REFRESH_TOKEN_DAYS` | no | 15 and 60 |

@@ -11,9 +11,10 @@ import { imageStore, sniffImage } from '../integrations/storage';
 import { authenticate, household, loadMembership, parse, upload } from '../middleware/index';
 import { DeviceSession, MODELS, Notification } from '../models/index';
 import { execute, operationSchema } from '../services/commandService';
-import { getPreferences, setPreferences } from '../services/notificationService';
+import { catchUp, getPreferences, setPreferences } from '../services/notificationService';
 import { pull } from '../services/syncService';
 import { badRequest, forbidden, HttpError, notFound } from '../utils/errors';
+import { logger } from '../utils/logger';
 import { plain } from '../utils/plain';
 
 const REJECTION_STATUS: Record<string, number> = { VALIDATION: 400, INVALID: 400, FORBIDDEN: 403, NOT_FOUND: 404, CONFLICT: 409, INSUFFICIENT_STOCK: 409 };
@@ -147,6 +148,7 @@ wasteRoutes.get('/', async (req, res) => {
 export const notificationRoutes = scoped();
 notificationRoutes.get('/', async (req, res) => {
   const where = { userId: req.auth.userId, householdId: req.member.householdId };
+  await catchUp(where.householdId).catch((error) => logger.error({ error }, 'expiry digest failed'));
   const [items, unread] = await Promise.all([Notification.find(where).sort({ createdAt: -1 }).limit(100).lean(), Notification.countDocuments({ ...where, read: false })]);
   res.json({ unread, notifications: items.map((n) => ({ _id: String(n._id), type: n.type, title: n.title, body: n.body, route: n.route, read: n.read, createdAt: n.createdAt.toISOString() })) });
 });

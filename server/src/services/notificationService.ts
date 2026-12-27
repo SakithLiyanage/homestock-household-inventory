@@ -116,19 +116,27 @@ export async function expiryDigest(household: Household, now = new Date()): Prom
   }
 }
 
-/** Hourly: households where it is 7 in the morning or later and today's digest has not run yet. */
+/** Runs today's digest if it is 7 in the morning or later there and it has not run yet. */
+async function digestIfDue(doc: object, now: Date): Promise<boolean> {
+  const household = plain<Household & { lastDigestDay: string }>(doc);
+  const today = todayIn(household.timezone, now);
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: household.timezone, hour: '2-digit', hourCycle: 'h23' }).format(now));
+  if (hour < 7 || household.lastDigestDay === today) return false;
+  // Claiming the day first means two server instances never both send it.
+  const claim = await HouseholdModel.updateOne({ _id: household._id, lastDigestDay: { $ne: today } }, { $set: { lastDigestDay: today } }, { timestamps: false });
+  if (!claim.modifiedCount) return false;
+  await expiryDigest(household, now);
+  return true;
+}
+
 export async function runDigests(now = new Date()): Promise<number> {
   let count = 0;
-  for await (const doc of HouseholdModel.find({ deleted: false }).lean().cursor()) {
-    const household = plain<Household & { lastDigestDay: string }>(doc);
-    const today = todayIn(household.timezone, now);
-    const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: household.timezone, hour: '2-digit', hourCycle: 'h23' }).format(now));
-    if (hour < 7 || household.lastDigestDay === today) continue;
-    // Claiming the day first means two server instances never both send it.
-    const claim = await HouseholdModel.updateOne({ _id: household._id, lastDigestDay: { $ne: today } }, { $set: { lastDigestDay: today } }, { timestamps: false });
-    if (!claim.modifiedCount) continue;
-    await expiryDigest(household, now);
-    count += 1;
-  }
+  for await (const doc of HouseholdModel.find({ deleted: false }).lean().cursor()) if (await digestIfDue(doc, now)) count += 1;
   return count;
+}
+
+/** Opening the notifications also catches up, because some hosts can run the digest only once a day. */
+export async function catchUp(householdId: string, now = new Date()): Promise<void> {
+  const doc = await HouseholdModel.findOne({ _id: householdId, deleted: false }).lean();
+  if (doc) await digestIfDue(doc, now);
 }

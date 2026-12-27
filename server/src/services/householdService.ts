@@ -10,6 +10,7 @@ import { imageStore } from '../integrations/storage';
 import { dropFromHousehold, emitChange } from '../sockets/hub';
 import { newInviteCode, normalizeInviteCode, sha256 } from '../utils/crypto';
 import { badRequest, conflict, forbidden, notFound } from '../utils/errors';
+import { background } from '../utils/background';
 import { logger } from '../utils/logger';
 import { plain } from '../utils/plain';
 import { notify } from './notificationService';
@@ -85,8 +86,7 @@ export async function join(userId: string, rawCode: string): Promise<HouseholdSu
     await activity(tx, userId, 'member.joined', { name: user!.name });
     return tx.seq;
   }).then((seq) => emitChange(householdId, seq));
-  notify(householdId, { type: 'family', title: 'New family member', body: `${user!.name} joined your household.`, route: '/household', dedupeKey: `join:${userId}:${invite._id}` }, { except: userId })
-    .catch((error) => logger.error({ error }, 'join notification failed'));
+  background(notify(householdId, { type: 'family', title: 'New family member', body: `${user!.name} joined your household.`, route: '/household', dedupeKey: `join:${userId}:${invite._id}` }, { except: userId }), 'join notification failed');
   return (await myHouseholds(userId)).find((h) => h.household._id === householdId)!;
 }
 

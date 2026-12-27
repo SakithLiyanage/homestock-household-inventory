@@ -140,10 +140,19 @@ const photo = new Schema({
 }, { timestamps: { createdAt: true, updatedAt: false }, collection: 'photos' });
 export const Photo = mongoose.model('Photo', photo);
 
+/** Carries live events between copies of the server; see sockets/hub.ts. */
+const liveEvent = new Schema({
+  origin: { type: String, required: true }, event: { type: Schema.Types.Mixed, required: true }, createdAt: { type: Date, default: () => new Date(), expires: 3600 },
+}, { collection: 'liveEvents' });
+export const LiveEvent = mongoose.model('LiveEvent', liveEvent);
+
+const rateLimit = new Schema({ _id: String, hits: Number, resetAt: { type: Date, expires: 0 } }, { collection: 'rateLimits' });
+export const RateLimit = mongoose.model('RateLimit', rateLimit);
+
 /** Creates collections and indexes up front: neither may happen inside a transaction. */
 export async function initModels(): Promise<void> {
-  for (const model of Object.values(mongoose.models)) {
+  await Promise.all(Object.values(mongoose.models).map(async (model) => {
     await model.createCollection();
     await model.createIndexes();
-  }
+  }));
 }

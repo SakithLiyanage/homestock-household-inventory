@@ -56,3 +56,6 @@ server/uploads/
 
 # Compiled files of local modules
 modules/*/android/build/
+
+# Vercel project link
+.vercel/
