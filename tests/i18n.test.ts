@@ -5,7 +5,7 @@ import ts from 'typescript';
 import { formatDay } from '../shared/dates';
 import { t } from '../src/i18n';
 import { MESSAGES, SINHALA } from '../src/i18n/sinhala';
-import { ROWS, STRINGS } from '../src/i18n/strings';
+import { STRINGS } from '../src/i18n/strings';
 import { useSettings } from '../src/stores/settings';
 
 const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
@@ -15,21 +15,10 @@ const source = [...files(join(root, 'app')), ...files(join(root, 'src')), join(r
 const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
 describe('translations', () => {
-  test('every translated text is still used in the app', () => {
-    expect(ROWS.map((r) => r[0]).filter((k) => !source.includes(`'${k}'`))).toEqual([]);
-  });
-  test('placeholders survive translation', () => {
-    expect(ROWS.filter((r) => String(holes(r[0])) !== String(holes(r[1])) || String(holes(r[0])) !== String(holes(r[2]))).map((r) => r[0])).toEqual([]);
-  });
-  test('no text is listed twice or left in the wrong script', () => {
-    expect(new Set(ROWS.map((r) => r[0])).size).toBe(ROWS.length);
-    expect(ROWS.filter((r) => !/[\u0D80-\u0DFF]/.test(r[1]) || /[\u0B80-\u0BFF]/.test(r[1]) || !/[\u0B80-\u0BFF]/.test(r[2]) || /[\u0D80-\u0DFF]/.test(r[2])).map((r) => r[0])).toEqual([]);
-  });
-
   test('Sinhala: nothing is unused, listed twice, or missing a value', () => {
     const shared = `${source}\n${files(join(root, 'shared')).map((f) => readFileSync(f, 'utf8')).join('\n')}`;
     expect(SINHALA.map((r) => r[0]).filter((k) => !shared.includes(`'${k}'`))).toEqual([]);
-    const all = [...ROWS, ...SINHALA, ...MESSAGES].map((r) => r[0]);
+    const all = [...SINHALA, ...MESSAGES].map((r) => r[0]);
     expect(all.filter((k, i) => all.indexOf(k) !== i)).toEqual([]);
     expect([...SINHALA, ...MESSAGES].filter((r) => String(holes(r[0])) !== String(holes(r[1]))).map((r) => r[0])).toEqual([]);
     expect([...SINHALA, ...MESSAGES].filter((r) => /[a-z]/i.test(r[0].replace(/\{\w+\}/g, '')) && !/[\u0D80-\u0DFF]/.test(r[1])).map((r) => r[0])).toEqual([]);

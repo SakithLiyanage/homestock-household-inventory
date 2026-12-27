@@ -21,6 +21,7 @@ Every collection has the index `{ householdId, seq }`.
 | `budgets` | month, amount (applies until a later month has one) | unique `householdId + month` |
 | `shoppingLists` | name, createdBy | |
 | `shoppingListItems` | listId, name, productId, categoryId, quantity, unit, purchased, purchasedBy, batchId | `listId` |
+| `warranties` | name, productId, shop, boughtOn, endsOn, price, serial, billUrl, imageUrl, notes, replacedOn[], createdBy | `endsOn` |
 | `auditLogs` | type, userId, at, params, entityId | `at` |
 
 `expiry` and `manufactureDate` are `{ value, precision }`, where precision is `day` or `month`.

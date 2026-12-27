@@ -97,5 +97,5 @@ Expiry reminders work without this. For low-stock, budget and family messages wh
 - [ ] Atlas network access is limited and backups are on.
 - [ ] A password-reset email really arrives.
 - [ ] A photo is still there after a new deploy.
-- [ ] Sinhala and Tamil texts are checked by native speakers (`src/i18n/strings.ts`).
+- [ ] Sinhala texts are checked by a native speaker (`src/i18n/sinhala.ts`).
 - [ ] A privacy policy is published; the Play Store requires one because of the camera and accounts.

@@ -1,4 +1,4 @@
-import { DEFAULT_PREFERENCES, type Batch, type Product } from '@shared/types';
+import { DEFAULT_PREFERENCES, type Batch, type Product, type Warranty } from '@shared/types';
 import { singular, t } from '@/i18n';
 import { planReminders } from '@/services/reminderPlan';
 import { useSettings } from '@/stores/settings';
@@ -6,7 +6,8 @@ import { useSettings } from '@/stores/settings';
 const product = (id: string, name: string) => ({ _id: id, name }) as Product;
 const batch = (id: string, productId: string, value: string, over: Partial<Batch> = {}) =>
   ({ _id: id, productId, quantity: 1, expiry: { value, precision: value.length === 7 ? 'month' : 'day' }, ...over }) as Batch;
-const view = (products: Product[], batches: Batch[]) => ({
+const view = (products: Product[], batches: Batch[], warranties: Warranty[] = []) => ({
+  warranties: Object.fromEntries(warranties.map((w) => [w._id, w])),
   products: Object.fromEntries(products.map((p) => [p._id, p])), inventoryBatches: Object.fromEntries(batches.map((b) => [b._id, b])),
 });
 const prefs = { ...DEFAULT_PREFERENCES, expiryDays: [0, 1, 3] };
@@ -28,6 +29,19 @@ describe('expiry reminders', () => {
     const v = view([product('m', 'Milk')], [batch('1', 'm', '2026-12-29', { quantity: 0 }), batch('2', 'm', '2026-12-29', { expiry: null })]);
     expect(planReminders(v, prefs, '2026-12-27')).toEqual([]);
     expect(planReminders(view([product('m', 'Milk')], [batch('1', 'm', '2026-12-29')]), { ...prefs, enabled: false }, '2026-12-27')).toEqual([]);
+  });
+});
+
+describe('warranty reminders', () => {
+  const bulb = (endsOn: string) => ({ _id: 'b', name: 'LED bulb', endsOn }) as Warranty;
+  test('come a week before and on the last day, next to the food ones', () => {
+    const plan = planReminders(view([product('m', 'Milk')], [batch('1', 'm', '2026-12-28')], [bulb('2027-01-10')]), prefs, '2026-12-27');
+    expect(plan.filter((p) => p.route === '/warranties/b').map((p) => [p.day, p.title])).toEqual([['2027-01-03', 'The warranty of LED bulb ends in 7 days'], ['2027-01-10', 'The warranty of LED bulb ends today']]);
+    expect(plan.some((p) => p.route === '/products/m')).toBe(true);
+  });
+  test('stay quiet when it has ended or reminders are off', () => {
+    expect(planReminders(view([], [], [bulb('2026-12-26')]), prefs, '2026-12-27')).toEqual([]);
+    expect(planReminders(view([], [], [bulb('2027-01-10')]), { ...prefs, enabled: false }, '2026-12-27')).toEqual([]);
   });
 });
 

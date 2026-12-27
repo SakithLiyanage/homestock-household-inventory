@@ -3,7 +3,8 @@ import { formatFlexible, monthOf, todayIn } from '@shared/dates';
 import { daysUntilExpiry, isLowStock, totalQuantity } from '@shared/inventory';
 import { formatMoney, formatQty } from '@shared/numbers';
 import type { CommandName } from '@shared/schemas';
-import { DEFAULT_PREFERENCES, type AppNotification, type Batch, type Budget, type Expense, type Household, type NotificationPreferences, type Product } from '@shared/types';
+import { DEFAULT_PREFERENCES, type AppNotification, type Batch, type Budget, type Expense, type Household, type NotificationPreferences, type Product, type Warranty } from '@shared/types';
+import { warrantyDaysLeft, WARRANTY_REMIND_DAYS } from '@shared/warranty';
 import { Household as HouseholdModel, HouseholdMember, MODELS, Notification, NotificationPreference } from '../models/index';
 import { pushToUsers } from '../integrations/push';
 import { emitNotification } from '../sockets/hub';
@@ -99,7 +100,7 @@ export async function afterCommand(actor: Actor, type: CommandName, payload: unk
   }
 }
 
-/** Creates the in-app expiry notices for one household. Safe to run repeatedly. */
+/** Creates the in-app expiry and warranty notices for one household. Safe to run repeatedly. */
 export async function expiryDigest(household: Household, now = new Date()): Promise<void> {
   const today = todayIn(household.timezone, now);
   const batches = await load<Batch>('inventoryBatches', { householdId: household._id, quantity: { $gt: 0 }, expiry: { $ne: null } });
@@ -113,6 +114,14 @@ export async function expiryDigest(household: Household, now = new Date()): Prom
       body: `${formatQty(batch.quantity, product.unit)} · ${formatFlexible(batch.expiry)}`,
       route: `/products/${product._id}`, dedupeKey: `expiry:${batch._id}:${batch.expiry.value}:${days}`,
     }, { push: false, daysLeft: days });
+  }
+  for (const w of await load<Warranty>('warranties', { householdId: household._id, endsOn: { $gte: today } })) {
+    const days = warrantyDaysLeft(w, today);
+    if (!WARRANTY_REMIND_DAYS.some((d) => d === days)) continue;
+    await notify(household._id, {
+      type: 'expiry', title: days === 0 ? `The warranty of ${w.name} ends today` : `The warranty of ${w.name} ends in ${days} days`,
+      body: 'If it does not work well, take it back to the shop in time.', route: `/warranties/${w._id}`, dedupeKey: `warranty:${w._id}:${w.endsOn}:${days}`,
+    }, { push: false });
   }
 }
 

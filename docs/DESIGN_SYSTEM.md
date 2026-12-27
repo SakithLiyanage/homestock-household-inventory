@@ -17,7 +17,7 @@ names below, never raw colour values.
 
 `muted` is darker than the #78847B in the brief because that grey is hard to read at small sizes on ivory. The brief's grey is kept as `faint`.
 
-**Type.** Inter 400–700, 13 to 40 px, follows the phone's text size. Sinhala and Tamil use the phone's own font.
+**Type.** Inter 400–700, 13 to 40 px, follows the phone's text size. Sinhala uses the phone's own font.
 
 **Shape and touch.** Cards 20 px, fields and buttons 14 px, chips fully round. Everything tappable is at least 44 px high; main buttons 54 px.
 
@@ -29,4 +29,4 @@ phone asks for reduced motion. Nothing moves continuously except the scanner lin
 **Components** (`src/components`): Screen, Text, PrimaryButton, SecondaryButton, DangerButton, TextButton, IconButton, Press, TextField,
 PasswordField, SearchBar, FilterChips, QuantitySelector, OptionField, DatePicker, Calendar, ListRow, ToggleRow, InventoryCard, ProductCard, ExpiryCard,
 ExpenseCard, BudgetCard, ProgressIndicator, AnimatedCounter, BarChart, ShareBars, SwipeRow, BottomSheet, EmptyState, LoadingSkeleton,
-SuccessAnimation, SyncBanner, NotificationBadge, TabBar, Avatar.
+SuccessAnimation, ZoomableImage, SyncBanner, NotificationBadge, TabBar, Avatar.

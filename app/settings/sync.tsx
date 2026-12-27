@@ -1,6 +1,7 @@
 import { CircleAlert, CloudCheck, CloudOff, CloudUpload } from 'lucide-react-native';
 import { View } from 'react-native';
 import type { CommandName } from '@shared/schemas';
+import { formatDay, isValidDay } from '@shared/dates';
 import { formatMoney } from '@shared/numbers';
 import { ListRow, PrimaryButton, Screen, SecondaryButton, Section, Surface, Text, TextButton } from '@/components';
 import { useHousehold } from '@/hooks/useHousehold';
@@ -15,8 +16,11 @@ const TITLE: Record<CommandName, string> = {
   'batch.delete': 'Delete packet', 'stock.consume': 'Use', 'stock.undo': 'Undo', 'expense.create': 'Add expense', 'expense.update': 'Edit expense', 'expense.delete': 'Delete expense', 'budget.set': 'Set budget',
   'list.create': 'New list', 'list.rename': 'Rename list', 'list.delete': 'Delete list', 'list.checkout': 'Put away shopping', 'item.add': 'Add item', 'item.update': 'Edit item', 'item.setPurchased': 'Tick item', 'item.remove': 'Remove item',
   'category.create': 'New category', 'location.create': 'New place', 'household.update': 'Edit home',
+  'warranty.create': 'Add a warranty', 'warranty.update': 'Edit warranty', 'warranty.replace': 'Got a replacement', 'warranty.delete': 'Delete warranty',
 };
-const FIELD: Record<string, string> = { name: 'Name', brand: 'Brand', notes: 'Notes', expiry: 'Expiry date', purchasePrice: 'Price', store: 'Shop', unit: 'Unit', items: 'Items', date: 'Date', location: 'Town or address', currency: 'Currency' };
+const FIELD: Record<string, string> = { name: 'Name', brand: 'Brand', notes: 'Notes', expiry: 'Expiry date', purchasePrice: 'Price', store: 'Shop', unit: 'Unit', items: 'Items', date: 'Date', location: 'Town or address', currency: 'Currency',
+  shop: 'Shop', price: 'Price', serial: 'Serial number', boughtOn: 'Bought on', endsOn: 'Last day of the warranty', billUrl: 'Bill or warranty card', imageUrl: 'Photo',
+};
 
 export default function SyncScreen() {
   const t = useT();
@@ -43,9 +47,9 @@ export default function SyncScreen() {
 }
 
 const nameIn = (e: OutboxEntry): string | undefined => {
-  const p = e.payload as { name?: string; product?: { name?: string }; productId?: string; changes?: { name?: string }; store?: string };
+  const p = e.payload as { name?: string; product?: { name?: string }; productId?: string; warrantyId?: string; changes?: { name?: string }; store?: string };
   const id = p.productId;
-  return p.product?.name ?? p.name ?? p.changes?.name ?? (id ? useData.getState().view.products[id]?.name : undefined) ?? p.store ?? undefined;
+  return p.product?.name ?? p.name ?? p.changes?.name ?? (id ? useData.getState().view.products[id]?.name : undefined) ?? (p.warrantyId ? useData.getState().view.warranties[p.warrantyId]?.name : undefined) ?? p.store ?? undefined;
 };
 
 /** Someone else changed the same thing, or it is no longer possible. The user decides; nothing is overwritten silently. */
@@ -57,7 +61,9 @@ function Failed({ entry }: { entry: OutboxEntry }) {
   const mine = (entry.payload['changes'] ?? {}) as Record<string, unknown>;
   const show = (field: string, v: unknown): string => {
     if (v === null || v === undefined || v === '') return t('empty');
-    if (field === 'purchasePrice' || field === 'discount') return formatMoney(Number(v), currency);
+    if (field.endsWith('Url')) return t('changed');
+    if (typeof v === 'string' && isValidDay(v)) return formatDay(v);
+    if (field === 'price' || field === 'purchasePrice' || field === 'discount') return formatMoney(Number(v), currency);
     if (typeof v === 'object') return 'value' in v ? String((v as { value: unknown }).value) : Array.isArray(v) ? t('{n} items', { n: v.length }) : t('changed');
     return String(v);
   };

@@ -37,7 +37,7 @@ function useReminders() {
     const timezone = view.households[householdId]?.timezone ?? 'Asia/Colombo';
     const timer = setTimeout(() => { scheduleReminders(view, preferences, timezone).catch(() => undefined); }, 1500);
     return () => clearTimeout(timer);
-  }, [view.inventoryBatches, view.products, preferences, ready, householdId, language]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [view.inventoryBatches, view.products, view.warranties, preferences, ready, householdId, language]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (householdId) void registerPush(householdId); }, [householdId]);
 }
 
@@ -73,7 +73,7 @@ function Navigator() {
       <Stack.Protected guard={home}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         {['capture', 'products/[id]', 'products/confirm', 'products/edit', 'products/batch', 'inventory/activity', 'expiry/index', 'expenses/new', 'expenses/[id]', 'expenses/budget', 'shopping/index', 'shopping/[id]', 'shopping/checkout',
-          'analytics/waste', 'household/index', 'household/invite', 'household/edit', 'household/add', 'notifications', 'voice', 'settings/profile', 'settings/notifications', 'settings/appearance', 'settings/dashboard',
+          'analytics/waste', 'warranties/index', 'warranties/[id]', 'warranties/edit', 'household/index', 'household/invite', 'household/edit', 'household/add', 'notifications', 'voice', 'settings/profile', 'settings/notifications', 'settings/appearance', 'settings/dashboard',
           'settings/security', 'settings/privacy', 'settings/sync'].map((name) => <Stack.Screen key={name} name={name} />)}
       </Stack.Protected>
     </Stack>

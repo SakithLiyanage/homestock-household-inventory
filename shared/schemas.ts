@@ -79,6 +79,18 @@ const zNewExpense = z.object({
 
 const itemFields = { name: zName, quantity: zQty, unit: z.enum(UNITS), categoryId: zId.nullable(), productId: zId.nullable() };
 
+const warrantyFields = {
+  name: zName, productId: zId.nullable(), shop: text(80), boughtOn: zDay, endsOn: zDay, price: zMoney.nullable(), serial: text(60),
+  billUrl: zImage.nullable(), imageUrl: zImage.nullable(), notes: text(500),
+};
+export const WARRANTY_ORDER = 'The warranty cannot end before the day you bought it';
+const zNewWarranty = z.object({
+  _id: zId, name: warrantyFields.name, boughtOn: warrantyFields.boughtOn, endsOn: warrantyFields.endsOn,
+  productId: warrantyFields.productId.default(null), shop: warrantyFields.shop.default(''), price: warrantyFields.price.default(null),
+  serial: warrantyFields.serial.default(''), billUrl: warrantyFields.billUrl.default(null), imageUrl: warrantyFields.imageUrl.default(null),
+  notes: warrantyFields.notes.default(''),
+}).refine((w) => w.boughtOn <= w.endsOn, { path: ['endsOn'], message: WARRANTY_ORDER });
+
 export const commandSchemas = {
   'inventory.add': z.object({
     productId: zId, product: zNewProduct.optional(), batch: zNewBatch,
@@ -117,6 +129,11 @@ export const commandSchemas = {
       expiry: zFlexible.nullable().default(null), locationId: zId.nullable().default(null),
     })).min(1, 'Choose at least one item').max(200),
   }),
+  'warranty.create': zNewWarranty,
+  'warranty.update': z.object({ warrantyId: zId }).and(patch(warrantyFields)),
+  /** The shop gave a new one. `endsOn` is the last day of the warranty from now on; some shops start again, others do not. */
+  'warranty.replace': z.object({ warrantyId: zId, day: zDay, endsOn: zDay }),
+  'warranty.delete': z.object({ warrantyId: zId }),
   'category.create': z.object({ _id: zId, name: zName }),
   'location.create': z.object({ _id: zId, name: zName }),
   'household.update': patch({ name: zName, location: text(120), currency: z.enum(CURRENCIES as [string, ...string[]]), timezone: z.string().refine(isValidTimezone, 'Unknown timezone') }),

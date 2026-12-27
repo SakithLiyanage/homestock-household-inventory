@@ -5,7 +5,7 @@ import { STRINGS, type Language } from './strings';
 
 type Params = Record<string, string | number>;
 
-/** Texts are written for many; this makes "1 changes need" read "1 change needs". Sinhala and Tamil texts do not need it. */
+/** Texts are written for many; this makes "1 changes need" read "1 change needs". Sinhala texts do not need it. */
 const ONE: [RegExp, string][] = [
   [/\b1 (change|product|item|day|time|purchase|other)s\b/g, '1 $1'], [/\b1 batches\b/g, '1 batch'], [/\ball 1 members\b/g, 'the only member'],
   [/\b(1 change) need\b/g, '$1 needs'], [/\b(1 change) have\b/g, '$1 has'], [/\b(1 product) are\b/g, '$1 is'], [/\b(1 without a price) are\b/g, '$1 is'],
@@ -37,7 +37,7 @@ function recognise(text: string): string | undefined {
 }
 
 function translate(language: Language, key: string, params?: Params): string {
-  const text = language === 'en' ? key : (STRINGS[language][key] ?? (language === 'si' ? recognise(key) : undefined) ?? key);
+  const text = language === 'en' ? key : (STRINGS[language][key] ?? recognise(key) ?? key);
   if (!params) return text;
   const filled = fill(text, (name) => params[name]);
   return language === 'en' && Object.values(params).includes(1) ? singular(filled) : filled;

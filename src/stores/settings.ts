@@ -21,7 +21,8 @@ export const useSettings = create<Settings>(() => ({ language: 'en', theme: 'sys
 const KEY = 'settings';
 export async function loadSettings(): Promise<void> {
   const saved = await meta.get<Partial<Settings>>(KEY);
-  if (saved) useSettings.setState(saved);
+  // Tamil was offered once; a phone that chose it goes back to English.
+  if (saved) useSettings.setState({ ...saved, language: saved.language === 'si' ? 'si' : 'en' });
   colorScheme.set(useSettings.getState().theme);
 }
 export function changeSettings(change: Partial<Settings>): void {

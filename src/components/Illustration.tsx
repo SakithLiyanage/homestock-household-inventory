@@ -1,7 +1,7 @@
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { useColors } from '@/theme/colors';
 
-export type IllustrationName = 'shelf' | 'calendar' | 'wallet' | 'list' | 'leaf' | 'offline' | 'bell' | 'family';
+export type IllustrationName = 'shelf' | 'calendar' | 'wallet' | 'list' | 'leaf' | 'offline' | 'bell' | 'family' | 'warranty';
 
 /** One drawing language: flat jars and boxes standing on the same shelf line. */
 export function Illustration({ name, size = 200 }: { name: IllustrationName; size?: number }) {
@@ -73,6 +73,15 @@ export function Illustration({ name, size = 200 }: { name: IllustrationName; siz
           <Path d="M64 128c10-8 10-22 10-36a26 26 0 0 1 52 0c0 14 0 28 10 36z" fill={c.leaf} stroke={deep} strokeWidth={4} strokeLinejoin="round" />
           <Path d="M90 138a10 10 0 0 0 20 0" stroke={deep} strokeWidth={5} fill="none" strokeLinecap="round" />
           <Circle cx={132} cy={66} r={11} fill={c.warn} />
+        </G>
+      )}
+      {name === 'warranty' && (
+        <G>
+          <Rect x={48} y={50} width={92} height={100} rx={12} fill={paper} stroke={deep} strokeWidth={4} />
+          {[74, 92, 110].map((y, i) => <Line key={y} x1={64} y1={y} x2={i === 0 ? 124 : i === 1 ? 108 : 90} y2={y} stroke={i === 0 ? c.accent : c.line} strokeWidth={6} strokeLinecap="round" />)}
+          <Path d="M118 132l-8 26 16-8 16 8-8-26z" fill={c.warn} stroke={deep} strokeWidth={3} strokeLinejoin="round" />
+          <Circle cx={126} cy={116} r={23} fill={c.leaf} stroke={deep} strokeWidth={4} />
+          <Path d="M116 116l7 8 13-15" stroke={deep} strokeWidth={5} fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </G>
       )}
       {name === 'family' && (

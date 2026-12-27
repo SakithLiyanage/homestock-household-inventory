@@ -78,6 +78,11 @@ export const MODELS: Record<CollectionName, Model<any>> = {
     listId: ref('ShoppingList', true), name: { type: String, required: true }, productId: ref('Product'), categoryId: ref('Category'), quantity,
     unit: { type: String, enum: UNITS, required: true }, purchased: { type: Boolean, default: false }, purchasedBy: ref('User'), batchId: ref('InventoryBatch'),
   }, [[{ householdId: 1, listId: 1 }]]),
+  warranties: synced('Warranty', 'warranties', {
+    name: { type: String, required: true }, productId: ref('Product'), shop: text, boughtOn: { type: String, required: true }, endsOn: { type: String, required: true },
+    price: { type: Number, default: null, min: 0 }, serial: text, billUrl: { type: String, default: null }, imageUrl: { type: String, default: null }, notes: text,
+    replacedOn: [String], createdBy: ref('User', true),
+  }, [[{ householdId: 1, endsOn: 1 }]]),
   auditLogs: synced('AuditLog', 'auditLogs', {
     type: { type: String, required: true }, userId: ref('User', true), at: { type: Date, required: true },
     params: { type: Schema.Types.Mixed, default: {} }, entityId: { type: Id, default: null },

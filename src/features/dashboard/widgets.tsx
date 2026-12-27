@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { CircleAlert, Leaf, PackagePlus, ReceiptText, ScanLine, ShoppingCart, TrendingDown, type LucideIcon } from 'lucide-react-native';
+import { BadgeCheck, CircleAlert, Leaf, PackagePlus, ReceiptText, ScanLine, ShoppingCart, TrendingDown, type LucideIcon } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { addDays, formatDay, formatMonth, weekday } from '@shared/dates';
 import { formatMoney, formatQty } from '@shared/numbers';
 import type { Activity } from '@shared/types';
+import { sortWarranties, warrantyDaysLeft } from '@shared/warranty';
 import { enterItem } from '@/animations/presets';
 import { AnimatedCounter, Avatar, ExpiryCard, Press, ProgressIndicator, Section, stepFor, Surface, Text, TextButton } from '@/components';
 import { addToShoppingList, consume } from '@/features/inventory/actions';
@@ -134,6 +135,8 @@ export function Suggestions() {
   const router = useRouter();
   const inventory = useInventory();
   const items = useData((s) => s.view.shoppingListItems);
+  const warranties = useData((s) => s.view.warranties);
+  const today = useToday();
   const tips: { key: string; icon: LucideIcon; text: string; label: string; go: () => void }[] = [];
   const soon = inventory.filter((i) => i.bucket === 'today' || i.bucket === 'soon');
   if (soon.length) tips.push({ key: 'use', icon: Leaf, text: t('Plan a meal with {names} before it goes to waste.', { names: soon.slice(0, 3).map((i) => i.product.name).join(', ') }), label: t('See products'), go: () => router.push('/expiry') });
@@ -142,6 +145,8 @@ export function Suggestions() {
   if (have?.stock) tips.push({ key: 'have', icon: ShoppingCart, text: t('{name} is on your shopping list, but you still have {amount}.', { name: have.i.name, amount: formatQty(have.stock.total, t(have.stock.product.unit)) }), label: t('Open list'), go: () => router.push(`/shopping/${have.i.listId}`) });
   const low = inventory.find((i) => i.low && !open.some((o) => o.productId === i.product._id));
   if (low) tips.push({ key: 'low', icon: TrendingDown, text: t('{name} is running low.', { name: low.product.name }), label: t('Add to shopping list'), go: () => void addToShoppingList(low.product) });
+  const ending = sortWarranties(Object.values(warranties), today).find((w) => { const left = warrantyDaysLeft(w, today); return left >= 0 && left <= 14; });
+  if (ending) tips.push({ key: 'warranty', icon: BadgeCheck, text: t('The warranty of {name} ends on {date}. Does it still work well?', { name: ending.name, date: formatDay(ending.endsOn) }), label: t('See warranty'), go: () => router.push(`/warranties/${ending._id}`) });
   if (!tips.length) return null;
   return (
     <Section title={t('Good to know')}>
@@ -183,6 +188,10 @@ export function useActivityText() {
       case 'list.updated': return t('put {item} on {name}', { item: String(p['item'] ?? ''), name });
       case 'list.deleted': return t('deleted the list {name}', { name });
       case 'list.checkout': return t('added {count} purchases to the inventory', { count: Number(p['count'] ?? 0) });
+      case 'warranty.added': return t('saved the warranty of {name}', { name });
+      case 'warranty.updated': return t('changed the warranty of {name}', { name });
+      case 'warranty.replaced': return t('got a replacement for {name}', { name });
+      case 'warranty.deleted': return t('deleted the warranty of {name}', { name });
       case 'household.updated': return t('changed the home settings');
       case 'member.joined': return t('joined the home');
       case 'member.left': return t('{name} left the home', { name });

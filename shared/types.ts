@@ -133,10 +133,30 @@ export interface ShoppingListItem extends Base {
   batchId: string | null;
 }
 
+export interface Warranty extends Base {
+  name: string;
+  /** The product in the inventory it belongs to, if any. */
+  productId: string | null;
+  shop: string;
+  boughtOn: string;
+  /** Last day of the warranty. */
+  endsOn: string;
+  price: number | null;
+  serial: string;
+  /** Photo of the bill or the stamped warranty card. */
+  billUrl: string | null;
+  imageUrl: string | null;
+  notes: string;
+  /** Days on which the shop replaced it, oldest first. */
+  replacedOn: string[];
+  createdBy: string;
+}
+
 export type ActivityType =
   | 'product.added' | 'product.updated' | 'product.deleted' | 'stock.consumed' | 'stock.discarded' | 'stock.adjusted'
   | 'stock.moved' | 'stock.undone' | 'expense.added' | 'expense.updated' | 'expense.deleted' | 'budget.set'
-  | 'list.created' | 'list.updated' | 'list.deleted' | 'list.checkout' | 'household.updated' | 'member.joined' | 'member.left' | 'member.role';
+  | 'list.created' | 'list.updated' | 'list.deleted' | 'list.checkout'
+  | 'warranty.added' | 'warranty.updated' | 'warranty.replaced' | 'warranty.deleted' | 'household.updated' | 'member.joined' | 'member.left' | 'member.role';
 export interface Activity extends Base {
   type: ActivityType;
   userId: string;
@@ -161,12 +181,13 @@ export interface Collections {
   budgets: Budget;
   shoppingLists: ShoppingList;
   shoppingListItems: ShoppingListItem;
+  warranties: Warranty;
   auditLogs: Activity;
 }
 export type CollectionName = keyof Collections;
 export const SYNCED: readonly CollectionName[] = [
   'households', 'householdMembers', 'categories', 'storageLocations', 'products', 'inventoryBatches', 'inventoryTransactions',
-  'consumptionRecords', 'wasteRecords', 'expenses', 'budgets', 'shoppingLists', 'shoppingListItems', 'auditLogs',
+  'consumptionRecords', 'wasteRecords', 'expenses', 'budgets', 'shoppingLists', 'shoppingListItems', 'warranties', 'auditLogs',
 ];
 
 export type Permission = 'inventory' | 'shopping' | 'expenses' | 'budget' | 'household' | 'members';

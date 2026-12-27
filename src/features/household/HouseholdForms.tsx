@@ -8,7 +8,7 @@ import { addHousehold, joinHousehold } from '@/stores/session';
 import { changeSettings, useSettings } from '@/stores/settings';
 import { attempt } from '@/utils/attempt';
 
-export const LANGUAGES: { value: Language; label: string }[] = [{ value: 'en', label: 'English' }, { value: 'si', label: 'සිංහල' }, { value: 'ta', label: 'தமிழ்' }];
+export const LANGUAGES: { value: Language; label: string }[] = [{ value: 'en', label: 'English' }, { value: 'si', label: 'සිංහල' }];
 
 export function LanguageChips() {
   const language = useSettings((s) => s.language);

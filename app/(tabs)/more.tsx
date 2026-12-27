@@ -1,5 +1,5 @@
 import { useRouter, type Href } from 'expo-router';
-import { Bell, CalendarClock, Check, CloudCheck, CloudUpload, History, House, LayoutDashboard, Leaf, Lock, LogOut, Mic, Palette, Plus, ShieldCheck, ShoppingCart, Users, type LucideIcon } from 'lucide-react-native';
+import { BadgeCheck, Bell, CalendarClock, Check, CloudCheck, CloudUpload, History, House, LayoutDashboard, Leaf, Lock, LogOut, Mic, Palette, Plus, ShieldCheck, ShoppingCart, Users, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Avatar, BottomSheet, ListRow, Press, Screen, Section, Surface, Text } from '@/components';
@@ -45,7 +45,8 @@ export default function More() {
       </Surface>
       <Section title={t('Tools')}>
         {group([
-          { title: t('Shopping lists'), icon: ShoppingCart, to: '/shopping' }, { title: t('Expiry dates'), icon: CalendarClock, to: '/expiry' }, { title: t('Waste'), icon: Leaf, to: '/analytics/waste' },
+          { title: t('Shopping lists'), icon: ShoppingCart, to: '/shopping' }, { title: t('Expiry dates'), icon: CalendarClock, to: '/expiry' },
+          { title: t('Warranties'), icon: BadgeCheck, to: '/warranties', subtitle: t('Bills and end dates of things you bought') }, { title: t('Waste'), icon: Leaf, to: '/analytics/waste' },
           { title: t('Voice commands'), icon: Mic, to: '/voice' }, { title: t('Activity'), icon: History, to: '/inventory/activity' },
         ])}
       </Section>

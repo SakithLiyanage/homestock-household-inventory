@@ -24,7 +24,7 @@ export default function NotificationSettings() {
   return (
     <Screen title={t('Notifications')}>
       <ReminderPrompt always />
-      <Surface><ToggleRow first title={t('Expiry reminders')} subtitle={t('Come from this phone, also without internet')} value={p.enabled} onChange={(enabled) => void change({ enabled })} /></Surface>
+      <Surface><ToggleRow first title={t('Expiry reminders')} subtitle={t('For food, and a week before a warranty ends. They also come without internet.')} value={p.enabled} onChange={(enabled) => void change({ enabled })} /></Surface>
       {p.enabled ? (
         <>
           <FieldFrame label={t('Remind me')} hint={p.expiryDays.length ? undefined : t('Choose at least one day to get reminders')}>

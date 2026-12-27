@@ -10,7 +10,7 @@ import { unauthorized } from './utils/errors';
 import { authRoutes, householdRoutes, userRoutes } from './routes/account';
 import {
   analyticsRoutes, batchRoutes, budgetRoutes, consumptionRoutes, expenseRoutes, fileRoutes, inventoryRoutes, notificationRoutes,
-  productRoutes, shoppingRoutes, syncRoutes, wasteRoutes,
+  productRoutes, shoppingRoutes, syncRoutes, wasteRoutes, warrantyRoutes,
 } from './routes/data';
 import { runDigests } from './services/notificationService';
 import { logger } from './utils/logger';
@@ -55,6 +55,7 @@ export function createApp(): Express {
   v1.use('/analytics', analyticsRoutes);
   v1.use('/budgets', budgetRoutes);
   v1.use('/waste', wasteRoutes);
+  v1.use('/warranties', warrantyRoutes);
   v1.use('/sync', syncRoutes);
   v1.use('/files', fileRoutes);
   app.use('/api/v1', v1);

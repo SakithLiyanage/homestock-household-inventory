@@ -17,6 +17,7 @@ Splash
    ├─ Expiry .......... /expiry      list and calendar
    ├─ Expenses ........ /expenses/new · [id] · budget
    ├─ Shopping ........ /shopping · [id] · checkout
+   ├─ Warranties ...... /warranties · [id] · edit (add and change)
    ├─ Waste ........... /analytics/waste
    ├─ Voice ........... /voice
    ├─ Notifications ... /notifications

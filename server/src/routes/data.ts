@@ -119,6 +119,14 @@ shoppingRoutes.patch('/items/:id', command('item.update', (r) => ({ itemId: r.pa
 shoppingRoutes.put('/items/:id/purchased', command('item.setPurchased', withId('itemId')));
 shoppingRoutes.delete('/items/:id', command('item.remove', (r) => ({ itemId: r.params['id'] })));
 
+export const warrantyRoutes = scoped();
+warrantyRoutes.get('/', async (req, res) => { res.json({ warranties: await list(req, 'warranties', {}, { endsOn: 1 }) }); });
+warrantyRoutes.post('/', command('warranty.create', body));
+warrantyRoutes.get('/:id', async (req, res) => { res.json({ warranty: await one(req, 'warranties') }); });
+warrantyRoutes.patch('/:id', command('warranty.update', withId('warrantyId')));
+warrantyRoutes.post('/:id/replacements', command('warranty.replace', withId('warrantyId')));
+warrantyRoutes.delete('/:id', command('warranty.delete', (r) => ({ warrantyId: r.params['id'] })));
+
 export const budgetRoutes = scoped();
 budgetRoutes.get('/', async (req, res) => {
   const month = monthOf(todayIn(req.member.timezone));

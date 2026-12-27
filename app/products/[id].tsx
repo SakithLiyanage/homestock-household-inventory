@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowRightLeft, Check, PackagePlus, Pencil, ShoppingCart, SlidersHorizontal, Trash2 } from 'lucide-react-native';
+import { ArrowRightLeft, BadgeCheck, Check, PackagePlus, Pencil, ShoppingCart, SlidersHorizontal, Trash2 } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -8,9 +8,11 @@ import { formatDay, formatFlexible } from '@shared/dates';
 import { daysUntilExpiry, expiryBucket } from '@shared/inventory';
 import { formatMoney, formatQty } from '@shared/numbers';
 import type { Batch, InventoryTransaction, WasteReason } from '@shared/types';
+import { sortWarranties } from '@shared/warranty';
 import { BottomSheet, ButtonPair, EmptyState, ExpiryTag, IconButton, ListRow, Press, PrimaryButton, ProductImage, Screen, SecondaryButton, Section, Surface, Text, TextButton } from '@/components';
 import { addToShoppingList } from '@/features/inventory/actions';
 import { ConsumeSheet, DiscardSheet, MoveSheet, REASON_LABEL } from '@/features/inventory/StockSheets';
+import { WarrantyCard } from '@/features/warranty/WarrantyCard';
 import { batchValue, useCategories, useHousehold, useInventory, useLocations, useToday } from '@/hooks/useHousehold';
 import { useT } from '@/i18n';
 import { useData } from '@/stores/data';
@@ -27,6 +29,7 @@ export default function ProductDetails() {
   const locations = useLocations();
   const item = useInventory().find((i) => i.product._id === id);
   const history = useData((s) => s.view.inventoryTransactions);
+  const warranties = useData((s) => s.view.warranties);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [all, setAll] = useState(false);
   const movements = useMemo(() => Object.values(history).filter((h) => h.productId === id).sort((a, b) => b.at.localeCompare(a.at)), [history, id]);
@@ -36,6 +39,10 @@ export default function ProductDetails() {
   const canEdit = allowed('inventory');
   const unit = t(product.unit);
   const close = () => setSheet(null);
+  const covered = sortWarranties(Object.values(warranties).filter((w) => w.productId === product._id), today);
+  // Nobody asks for a warranty on milk: offered only outside the built-in food and household groups.
+  const category = categories.map[product.categoryId ?? ''];
+  const mayHaveWarranty = !category || category.key === null || category.key === 'other';
   const chosen = sheet?.batch && batches.find((b) => b._id === sheet.batch?._id);
 
   const noteOf = (note?: string | null) => (!note || note === 'undo' ? null : note in REASON_LABEL ? t(REASON_LABEL[note as WasteReason]) : note);
@@ -94,6 +101,9 @@ export default function ProductDetails() {
           </Surface>
         </Section>
       ) : null}
+
+      {covered.length ? <Section title={t('Warranty')}>{covered.map((w) => <WarrantyCard key={w._id} warranty={w} />)}</Section> : null}
+      {canEdit && mayHaveWarranty && !covered.length ? <SecondaryButton icon={BadgeCheck} label={t('Add a warranty')} onPress={() => router.push(`/warranties/edit?productId=${product._id}`)} /> : null}
 
       {movements.length ? (
         <Section title={t('History')}>

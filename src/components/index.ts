@@ -16,3 +16,4 @@ export * from './RemoteImage';
 export * from './Screen';
 export * from './SwipeRow';
 export * from './Text';
+export * from './ZoomableImage';

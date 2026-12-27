@@ -1,10 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pencil } from 'lucide-react-native';
-import { useState } from 'react';
-import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
 import { formatDay } from '@shared/dates';
 import { formatMoney, formatQty } from '@shared/numbers';
-import { DangerButton, EmptyState, FullImage, IconButton, ListRow, Press, Screen, Section, Surface, Text } from '@/components';
+import { DangerButton, EmptyState, IconButton, ListRow, Screen, Section, Surface, Text, ZoomableImage } from '@/components';
 import { useCategories, useHousehold } from '@/hooks/useHousehold';
 import { useT } from '@/i18n';
 import { dispatch, useData } from '@/stores/data';
@@ -16,12 +14,10 @@ export default function ExpenseDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const t = useT();
   const router = useRouter();
-  const { height } = useWindowDimensions();
   const { currency, allowed, nameOf } = useHousehold();
   const categories = useCategories();
   const products = useData((s) => s.view.products);
   const expense = useData((s) => s.view.expenses[id ?? '']);
-  const [zoom, setZoom] = useState(false);
   if (!expense) return <Screen title={t('Expense')}><EmptyState illustration="wallet" title={t('This expense is gone')} message={t('Someone in your family may have deleted it.')} /></Screen>;
   const money = (v: number) => formatMoney(v, currency);
   const remove = async () => {
@@ -47,10 +43,7 @@ export default function ExpenseDetails() {
       </Surface>
       {expense.receiptUrl ? (
         <Section title={t('Bill')}>
-          <Press onPress={() => setZoom(true)} accessibilityLabel={t('Show the bill larger')}><FullImage url={expense.receiptUrl} height={260} /></Press>
-          <Modal visible={zoom} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => setZoom(false)}>
-            <Pressable className="flex-1 justify-center bg-black/90" onPress={() => setZoom(false)} accessibilityLabel={t('Close')} accessibilityRole="button"><View><FullImage url={expense.receiptUrl} height={height * 0.86} /></View></Pressable>
-          </Modal>
+          <ZoomableImage url={expense.receiptUrl} height={260} label={t('Show the bill larger')} />
         </Section>
       ) : null}
       {allowed('expenses') ? <DangerButton label={t('Delete expense')} onPress={() => void remove()} /> : null}

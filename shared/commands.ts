@@ -1,9 +1,9 @@
 import { diffDays, effectiveDay } from './dates';
 import { allocateFefo, type Allocation } from './inventory';
 import { addQty, lineTotal, proportionalValue, subQty } from './numbers';
-import type { CommandInput, CommandName, CommandPayload } from './schemas';
+import { WARRANTY_ORDER, type CommandInput, type CommandName, type CommandPayload } from './schemas';
 import type {
-  Activity, ActivityType, Base, Batch, CollectionName, Collections, Expense, ExpenseItem, Permission, Product, TransactionType,
+  Activity, ActivityType, Base, Batch, CollectionName, Collections, Expense, ExpenseItem, Permission, Product, TransactionType, Warranty,
 } from './types';
 
 /**
@@ -165,6 +165,8 @@ const handlers: { [N in CommandName]: Handler<N> } = {
   async 'product.delete'(tx, p, ctx) {
     const product = await need(tx, 'products', p.productId, 'product');
     for (const b of await tx.find('inventoryBatches', { productId: product._id })) await tx.remove('inventoryBatches', b._id);
+    // The warranty outlives the product: a bulb that is used up on paper may still be replaced.
+    for (const w of await tx.find('warranties', { productId: product._id })) await tx.update('warranties', w._id, { productId: null });
     await tx.remove('products', product._id);
     await log(tx, ctx, 'product.deleted', null, { name: product.name });
   },
@@ -401,6 +403,35 @@ const handlers: { [N in CommandName]: Handler<N> } = {
     await log(tx, ctx, 'list.checkout', list._id, { name: list.name, count: p.items.length });
   },
 
+  async 'warranty.create'(tx, p, ctx) {
+    await checkRef(tx, 'products', p.productId, 'product');
+    await tx.insert('warranties', { ...p, replacedOn: [], createdBy: ctx.userId });
+    await log(tx, ctx, 'warranty.added', p._id, { name: p.name });
+  },
+
+  async 'warranty.update'(tx, p, ctx) {
+    const warranty = await need(tx, 'warranties', p.warrantyId, 'warranty');
+    const changes = mergePatch<Partial<Warranty>>(warranty, p.changes, p.base);
+    await checkRef(tx, 'products', p.changes.productId, 'product');
+    const next = { ...warranty, ...changes };
+    if (next.endsOn < next.boughtOn) throw new CommandError('INVALID', WARRANTY_ORDER);
+    await tx.update('warranties', warranty._id, changes);
+    await log(tx, ctx, 'warranty.updated', warranty._id, { name: next.name });
+  },
+
+  async 'warranty.replace'(tx, p, ctx) {
+    const warranty = await need(tx, 'warranties', p.warrantyId, 'warranty');
+    if (p.day < warranty.boughtOn || p.endsOn < warranty.boughtOn) throw new CommandError('INVALID', 'The replacement cannot be before the day you bought it');
+    await tx.update('warranties', warranty._id, { replacedOn: [...new Set([...warranty.replacedOn, p.day])].sort(), endsOn: p.endsOn });
+    await log(tx, ctx, 'warranty.replaced', warranty._id, { name: warranty.name });
+  },
+
+  async 'warranty.delete'(tx, p, ctx) {
+    const warranty = await need(tx, 'warranties', p.warrantyId, 'warranty');
+    await tx.remove('warranties', warranty._id);
+    await log(tx, ctx, 'warranty.deleted', null, { name: warranty.name });
+  },
+
   async 'category.create'(tx, p) {
     if ((await tx.find('categories', {})).some((c) => c.name.toLowerCase() === p.name.toLowerCase())) {
       throw new CommandError('INVALID', 'This category already exists');
@@ -430,6 +461,7 @@ export const COMMAND_PERMISSION: Record<CommandName, Permission> = {
   'expense.create': 'expenses', 'expense.update': 'expenses', 'expense.delete': 'expenses', 'budget.set': 'budget',
   'list.create': 'shopping', 'list.rename': 'shopping', 'list.delete': 'shopping', 'item.add': 'shopping', 'item.update': 'shopping',
   'item.setPurchased': 'shopping', 'item.remove': 'shopping', 'list.checkout': 'shopping', 'household.update': 'household',
+  'warranty.create': 'inventory', 'warranty.update': 'inventory', 'warranty.replace': 'inventory', 'warranty.delete': 'inventory',
 };
 
 export function runCommand<N extends CommandName>(name: N, tx: Tx, payload: CommandPayload<N>, ctx: CommandContext): Promise<void> {
