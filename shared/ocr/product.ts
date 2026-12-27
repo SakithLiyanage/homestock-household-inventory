@@ -1,6 +1,6 @@
 import { saysWhatItIs } from '../goods';
 import { parseMoney } from '../numbers';
-import { extractDates, findDates, findLabels, resolveDates, type DateResolution } from './dates';
+import { findDates, findLabels, readDates, type DateResolution } from './dates';
 import { rowText, titleCase, toRows, type OcrLine } from './lines';
 
 export interface Extracted<T> { value: T; confidence: number }
@@ -27,11 +27,14 @@ const round = (n: number): number => Math.round(n * 100) / 100;
 function isNameLike(text: string): boolean {
   const t = text.trim();
   const letters = (t.match(/\p{L}/gu) ?? []).length;
-  return letters >= 3 && letters / t.length > 0.55 && t.length <= 48 && !NOISE.test(t) && !findLabels(t).length && !findDates(t).length;
+  return letters >= 3 && letters / t.length > 0.55 && t.length <= 48 && !NOISE.test(t) && !findLabels(t).length && !findDates(t).some((d) => d.quality >= 0.75);
 }
 
-/** Package names are printed big: rank text by height, then prefer what is higher up. */
-export function parseProductLabel(lines: readonly OcrLine[]): ProductLabel {
+/**
+ * Package names are printed big: rank text by height, then prefer what is higher up.
+ * `more` are readings prepared for small print and dots, used for the dates.
+ */
+export function parseProductLabel(lines: readonly OcrLine[], more: readonly (readonly OcrLine[])[] = [], today?: string): ProductLabel {
   const rows = toRows(lines);
   const full = rows.map(rowText);
   const conf = (row: OcrLine[]) => row.reduce((s, l) => s + l.confidence, 0) / Math.max(1, row.length);
@@ -53,7 +56,7 @@ export function parseProductLabel(lines: readonly OcrLine[]): ProductLabel {
   rows.forEach((row, i) => {
     const text = full[i]!;
     const b = BATCH.exec(text);
-    if (!batchNumber && b?.[1] && /\d/.test(b[1]) && !findDates(b[1]).length) batchNumber = { value: b[1].toUpperCase(), confidence: round(conf(row) * 0.85) };
+    if (!batchNumber && b?.[1] && /\d/.test(b[1]) && !findDates(b[1]).some((d) => d.quality >= 0.75)) batchNumber = { value: b[1].toUpperCase(), confidence: round(conf(row) * 0.85) };
     const p = PRICE.exec(text);
     const amount = p?.[1] ? parseMoney(p[1]) : null;
     if (!price && amount) price = { value: amount, confidence: round(conf(row) * 0.85) };
@@ -66,6 +69,6 @@ export function parseProductLabel(lines: readonly OcrLine[]): ProductLabel {
     name: main ? { value: titleCase(main.text.trim()), confidence: round(main.confidence * (plain ? 0.75 : dominance)) } : null,
     brand: other ? { value: titleCase(other.text.trim()), confidence: round(other.confidence * 0.5) } : null,
     batchNumber, price, size,
-    dates: resolveDates(extractDates(lines)),
+    dates: readDates(more.length ? more : [lines], today),
   };
 }

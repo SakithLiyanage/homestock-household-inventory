@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { Plus, ReceiptText, TriangleAlert, X } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -58,9 +58,10 @@ function Form({ existing }: { existing?: Expense }) {
   const [error, setError] = useState<{ amount?: string; items?: string; discount?: string }>({});
   const [busy, setBusy] = useState(false);
 
-  // A scanned bill arrives here from the scanner. Applied during render, once per scan.
+  // A scanned bill arrives here from the scanner. Applied during render, once per scan, by the form on screen.
+  const focused = useIsFocused();
   const [applied, setApplied] = useState<typeof receipt>(null);
-  if (receipt && receipt !== applied && (fromReceipt || applied === null)) {
+  if (receipt && receipt !== applied && focused) {
     setApplied(receipt);
     const { scan, uri } = receipt;
     setPhoto(uri);

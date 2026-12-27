@@ -98,7 +98,7 @@ function Form({ existing, start }: { existing?: Warranty; start: Start }) {
 
   return (
     <Screen title={existing ? t('Edit warranty') : t('Add a warranty')} footer={<PrimaryButton label={t('Save')} onPress={() => void save()} loading={busy} />}>
-      <TextField label={t('What did you buy?')} value={name} onChangeText={setName} placeholder={t('For example: LED bulb')} maxLength={80} error={error.name} />
+      <TextField label={t('What did you buy?')} value={name} onChangeText={(v) => { setError((e) => ({ ...e, name: undefined })); setName(v); }} placeholder={t('For example: LED bulb')} maxLength={80} error={error.name} />
       <PhotoField label={t('Bill or warranty card')} photo={photos.billUrl} onChange={(billUrl) => setPhotos((p) => ({ ...p, billUrl }))} icon="bill" size={76} />
       <PhotoField label={t('The item')} photo={photos.imageUrl} onChange={(imageUrl) => setPhotos((p) => ({ ...p, imageUrl }))} icon="package" size={76} />
       <DatePicker dayOnly label={t('Bought on')} value={{ value: boughtOn, precision: 'day' }} onChange={(d) => { if (d) setBoughtOn(d.value); }} today={today} max={today} quick={[{ label: t('Today'), days: 0 }, { label: t('Yesterday'), days: -1 }]} />
@@ -107,7 +107,7 @@ function Form({ existing, start }: { existing?: Warranty; start: Start }) {
         <TextField label={t('Shop')} optional value={shop} onChangeText={setShop} maxLength={80} autoCapitalize="words" />
         {!shop && shops.length ? <View className="flex-row flex-wrap gap-2">{shops.map((s) => <Press key={s} onPress={() => setShop(s)} accessibilityLabel={s} className="min-h-[44px] justify-center rounded-full bg-surface px-4"><Text variant="label">{s}</Text></Press>)}</View> : null}
       </View>
-      <MoneyField label={t('Price')} optional currency={currency} value={price} onChangeText={setPrice} error={error.price} />
+      <MoneyField label={t('Price')} optional currency={currency} value={price} onChangeText={(v) => { setError((e) => ({ ...e, price: undefined })); setPrice(v); }} error={error.price} />
       <TextField label={t('Serial number')} optional value={serial} onChangeText={setSerial} maxLength={60} autoCapitalize="characters" autoCorrect={false} />
       <TextField label={t('Notes')} optional value={notes} onChangeText={setNotes} multiline maxLength={500} />
     </Screen>

@@ -22,6 +22,11 @@ export async function keepPhoto(uri: string): Promise<string> {
   return target.uri;
 }
 
+/** Removes a picture that was only taken to read it. */
+export function discard(uri: string): void {
+  try { new File(uri).delete(); } catch { /* The phone clears its cache later. */ }
+}
+
 /** The unchanged picture, for reading text from it. */
 export async function pickImage(): Promise<string | null> {
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });

@@ -79,4 +79,4 @@ function readQuantityColumn(items: ReceiptItem[]): ReceiptItem[] {
   });
 }
 
-const cleanName = (s: string): string => s.replace(/^\s*\d{1,3}[.)]?\s+/, '').replace(/\b\d{6,14}\b/g, '').replace(/[*#|_]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+const cleanName = (s: string): string => s.replace(/^\s*\d{1,3}[.)]?\s+/, '').replace(/\b\d{6,14}\b/g, '').replace(/[*#|_]+/g, ' ').replace(/\s{2,}/g, ' ').trim().replace(/\s+[xX×]\s?1$/, '');

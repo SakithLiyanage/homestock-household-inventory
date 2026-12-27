@@ -46,6 +46,11 @@ ML Kit reads text on the phone. `shared/ocr` turns the lines into dates, names, 
 confidence. A date that is ambiguous, unlabelled or hard to read is always shown for confirmation. For a barcode, only the number is sent
 to the API, which looks it up in the home's own products first and then in Open Food Facts.
 
+Printed dates are the hardest part: dots, shiny film, faint ink. `PacketReader.kt` therefore reads each picture three times (evened-out
+contrast, dots joined into strokes, plain), and `mergeReadings` compares the results. A date seen in several readings is trusted; when readings
+disagree, or the day and month could be swapped, the user chooses. In expiry mode the scanner takes pictures by itself, at most ten, and
+deletes each one after reading it. iOS still reads each picture once.
+
 ## Reminders and notifications
 
 - **Expiry reminders** are scheduled on the phone, so they work without internet or a push service.

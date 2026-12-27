@@ -17,4 +17,6 @@ android {
 dependencies {
   // Bundled Latin model: works offline on first launch, no Play Services download.
   implementation 'com.google.mlkit:text-recognition:16.0.1'
+  // Photos are stored sideways with a note saying which way is up.
+  implementation 'androidx.exifinterface:exifinterface:1.4.1'
 }

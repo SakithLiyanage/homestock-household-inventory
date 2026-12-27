@@ -1,39 +1,44 @@
 import { scanFromURLAsync, CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera';
 import { useIsFocused, useRouter } from 'expo-router';
 import { Flashlight, Images, Keyboard, SwitchCamera, X } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { calm } from '@/animations/presets';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatFlexible, type FlexibleDate } from '@shared/dates';
-import { extractDates, resolveDates, type DateResolution } from '@shared/ocr/dates';
+import { extractDates, mergeReadings, resolveDates, type DateCandidate, type DateResolution } from '@shared/ocr/dates';
 import { parseProductLabel } from '@shared/ocr/product';
 import { parseReceipt } from '@shared/ocr/receipt';
-import { recognizeText } from '@modules/text-recognition';
+import { readPacket, recognizeText, type Region } from '@modules/text-recognition';
 import { BottomSheet, DatePicker, EmptyState, FilterChips, IconButton, Press, PrimaryButton, SecondaryButton, Text, TextButton, TextField } from '@/components';
 import { useCategories, useToday, useHousehold } from '@/hooks/useHousehold';
 import { useT } from '@/i18n';
 import { api, ApiError } from '@/services/api';
-import { keepPhoto, pickImage } from '@/services/photos';
+import { discard, keepPhoto, pickImage } from '@/services/photos';
 import { useData } from '@/stores/data';
 import { toast } from '@/stores/ui';
 import { haptic } from '@/utils/haptics';
 import { DateChoices } from './DateChoices';
 import { applyLabel, draftFromProduct, editDraft, setDraft, sizeToStock, startDraft, useDraft } from './draft';
 import { ScanFrame } from './Overlay';
+import { frameInPhoto, sameBarcode, seenEnough, surelyRead } from './reading';
 
 export type ScanMode = 'barcode' | 'label' | 'expiry' | 'receipt';
 interface Lookup { source: 'household' | 'openfoodfacts' | 'none'; info?: { name: string; brand: string; size: { quantity: number; unit: string } | null; imageUrl: string | null; categoryKey: string | null } }
 
 const CODES: BarcodeType[] = ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'itf14'];
 const HELP: Record<ScanMode, string> = {
-  barcode: 'Hold the barcode inside the frame', label: 'Fill the frame with the front of the packet', expiry: 'Fill the frame with the printed date', receipt: 'Lay the bill flat and fit all of it in the frame',
+  barcode: 'Hold the barcode inside the frame', label: 'Fill the frame with the front of the packet', expiry: 'Keep the date inside the frame, a hand’s width away. It reads by itself', receipt: 'Lay the bill flat and fit all of it in the frame',
 };
 const STUCK: Record<ScanMode, string> = {
   barcode: 'Not reading? Hold the phone a hand’s width away, or type the number.', label: 'Hold still, then press the round button.',
-  expiry: 'Shiny packet? Tilt it a little, or turn on the light.', receipt: 'Long bill? Photograph the bottom half with the total.',
+  expiry: 'Not reading? Tilt the packet a little, turn on the light, or press the round button.', receipt: 'Long bill? Photograph the bottom half with the total.',
 };
+
+/** Tries to read a date by itself this many times, then waits for the button. */
+const TRIES = 10;
+const wait = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 
 interface Props {
   modes: ScanMode[];
@@ -57,6 +62,12 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
   const [permission, ask] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const locked = useRef(false);
+  const frameView = useRef<ComponentRef<typeof View>>(null);
+  const screen = useRef({ width: 0, height: 0 });
+  /** What the last few pictures of this packet said. */
+  const seen = useRef<DateCandidate[][]>([]);
+  const shooting = useRef<Promise<unknown>>(Promise.resolve());
+  const lastCode = useRef('');
 
   const [mode, setMode] = useState(initial);
   const [torch, setTorch] = useState(false);
@@ -68,8 +79,10 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
   const [dates, setDates] = useState<DateResolution | null>(null);
   const [typing, setTyping] = useState(false);
   const [code, setCode] = useState('');
+  const [tired, setTired] = useState(false);
+  const [picking, setPicking] = useState(false);
 
-  const release = useCallback(() => { locked.current = false; setBusy(false); setFound(false); }, []);
+  const release = useCallback(() => { locked.current = false; seen.current = []; lastCode.current = ''; setBusy(false); setFound(false); setTired(false); }, []);
   useEffect(() => { if (focused) release(); else { setTorch(false); setReady(false); } }, [focused, release]);
   useEffect(() => {
     setStuck(false);
@@ -86,7 +99,7 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
     setBusy(true);
     haptic.success();
     if (field) { editDraft({ barcode: value }); onClose(); return; }
-    const own = Object.values(useData.getState().view.products).find((p) => p.barcode === value);
+    const own = Object.values(useData.getState().view.products).find((p) => !!p.barcode && sameBarcode(p.barcode, value));
     if (own) {
       if (find) { router.push(`/products/${own._id}`); return; }
       startDraft(draftFromProduct(own));
@@ -115,7 +128,23 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
     toForm();
   };
 
-  const read = async (uri: string) => {
+  /** Where the frame is in a picture just taken. Null reads the whole picture. */
+  const frameRegion = (photo: { width: number; height: number }): Promise<Region | null> => new Promise((done) => {
+    if (!frameView.current) { done(null); return; }
+    frameView.current.measureInWindow((x, y, width, height) => done(frameInPhoto({ x, y, width, height }, screen.current, photo)));
+  });
+  const readDate = async (uri: string, region: Region | null, quick = false): Promise<DateResolution> => {
+    const readings = await readPacket(uri, region, quick);
+    seen.current = [...seen.current, ...readings.map((r) => extractDates(r.lines))].slice(-9);
+    return resolveDates(mergeReadings(seen.current), today);
+  };
+  const showDate = (result: DateResolution) => {
+    if (result.status !== 'none') haptic.success(); else haptic.warning();
+    setFound(result.status !== 'none');
+    setDates(result);
+  };
+
+  const read = async (uri: string, region: Region | null = null) => {
     setBusy(true);
     try {
       if (mode === 'barcode') {
@@ -124,14 +153,14 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
         toast(t('No barcode found in this picture'), 'error');
         return;
       }
-      const { lines } = await recognizeText(uri);
       if (mode === 'expiry') {
-        const result = resolveDates(extractDates(lines));
-        if (result.status !== 'none') haptic.success(); else haptic.warning();
-        setFound(result.status !== 'none');
-        setDates(result);
+        let result = await readDate(uri, region);
+        // Outside the frame, or a sideways packet: look at everything.
+        if (region && result.status !== 'confident') result = await readDate(uri, null);
+        showDate(result);
         return;
       }
+      const { lines } = await recognizeText(uri);
       if (!lines.length) { toast(t('No text found. Move closer and hold still'), 'error'); return; }
       const kept = await keepPhoto(uri);
       if (mode === 'receipt') {
@@ -141,7 +170,8 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
         return;
       }
       if (!field) startDraft();
-      applyLabel(parseProductLabel(lines), kept);
+      const readings = await readPacket(uri);
+      applyLabel(parseProductLabel(lines, readings.map((r) => r.lines), today), kept);
       setFound(true);
       haptic.success();
       toForm();
@@ -156,16 +186,50 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
     haptic.press();
     setBusy(true);
     try {
+      await shooting.current;
+      if (mode === 'expiry') seen.current = [];
       const photo = await camera.current?.takePictureAsync({ quality: 0.9, shutterSound: false });
-      if (photo) await read(photo.uri); else setBusy(false);
+      if (photo) { await read(photo.uri, mode === 'expiry' ? await frameRegion(photo) : null); discard(photo.uri); } else setBusy(false);
     } catch {
       setBusy(false);
       toast(t('The camera did not take the picture. Please try again'), 'error');
     }
   };
   const gallery = async () => {
-    try { const uri = await pickImage(); if (uri) await read(uri); } catch { toast(t('This picture could not be opened'), 'error'); }
+    setPicking(true);
+    try { const uri = await pickImage(); if (uri) { await shooting.current; seen.current = []; await read(uri); } } catch { toast(t('This picture could not be opened'), 'error'); }
+    setPicking(false);
   };
+  const searching = mode === 'expiry' && ready && focused && !busy && !dates && !typing && !tired && !picking;
+  const tryOnce = useEffectEvent(async (current: () => boolean): Promise<'found' | 'nothing' | 'failed'> => {
+    try {
+      const photo = await camera.current?.takePictureAsync({ quality: 0.8, shutterSound: false });
+      if (!photo) return 'failed';
+      const result = current() ? await readDate(photo.uri, await frameRegion(photo), true) : null;
+      discard(photo.uri);
+      if (!result || !current() || !seenEnough(result)) return 'nothing';
+      showDate(result);
+      return 'found';
+    } catch { return 'failed'; }
+  });
+  useEffect(() => {
+    if (!searching) return;
+    let live = true;
+    void (async () => {
+      let failed = 0;
+      await wait(600);
+      for (let n = 0; live && n < TRIES && failed < 2; n++) {
+        const attempt = tryOnce(() => live);
+        shooting.current = attempt;
+        const outcome = await attempt;
+        if (outcome === 'found') return;
+        if (outcome === 'failed') failed++;
+        await wait(300);
+      }
+      if (live) setTired(true);
+    })();
+    return () => { live = false; };
+  }, [searching]);
   const chooseDate = (expiry: FlexibleDate, confidence?: number) => {
     if (!field) startDraft();
     editDraft({ expiry, dateOptions: [] });
@@ -199,15 +263,18 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
   }
 
   const wide = Math.min(window.width - 56, 420);
-  const frame = { barcode: { w: wide, h: 170 }, label: { w: wide, h: Math.min(360, window.height * 0.42) }, expiry: { w: wide, h: 130 }, receipt: { w: wide, h: window.height * 0.5 } }[mode];
+  const frame = { barcode: { w: wide, h: 170 }, label: { w: wide, h: Math.min(360, window.height * 0.42) }, expiry: { w: Math.round(wide * 0.75), h: 116 }, receipt: { w: wide, h: window.height * 0.5 } }[mode];
   const labels: Record<ScanMode, string> = { barcode: t('Barcode'), label: t('Packet'), expiry: t('Expiry date'), receipt: t('Bill') };
   const sheetOpen = !!dates || typing;
 
   return (
-    <View className="flex-1 bg-black">
+    <View className="flex-1 bg-black" onLayout={(e) => { screen.current = e.nativeEvent.layout; }}>
       {focused ? (
         <CameraView ref={camera} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} facing={facing} enableTorch={torch} autofocus="off" animateShutter={false} onCameraReady={() => setReady(true)}
-          barcodeScannerSettings={{ barcodeTypes: CODES }} onBarcodeScanned={mode === 'barcode' && !busy && !sheetOpen ? ({ data }) => void gotBarcode(data) : undefined} />
+          barcodeScannerSettings={{ barcodeTypes: CODES }} onBarcodeScanned={mode === 'barcode' && !busy && !sheetOpen ? ({ data, type }) => {
+            // Some kinds have no check digit, so they must read the same twice.
+            if (surelyRead(type, data) || lastCode.current === data) void gotBarcode(data); else lastCode.current = data;
+          } : undefined} />
       ) : null}
 
       <View className="flex-row items-center justify-between px-5" style={{ paddingTop: insets.top + 8 }}>
@@ -219,9 +286,9 @@ export function Scanner({ modes, initial, find, field, onClose }: Props) {
       </View>
 
       <View className="flex-1 items-center justify-center gap-6" pointerEvents="none">
-        <ScanFrame width={frame.w} height={frame.h} searching={ready && !busy && !sheetOpen} found={found} />
-        <Animated.View key={`${mode}${stuck}`} entering={calm(FadeIn)} exiting={calm(FadeOut)} className="mx-8 rounded-2xl bg-black/60 px-4 py-2.5">
-          <Text variant="label" tone="ivory" className="text-center" accessibilityLiveRegion="polite">{busy ? t('Reading…') : t(stuck ? STUCK[mode] : HELP[mode])}</Text>
+        <View ref={frameView} collapsable={false}><ScanFrame width={frame.w} height={frame.h} searching={mode === 'expiry' ? searching : mode === 'barcode' && ready && !busy && !sheetOpen} found={found} /></View>
+        <Animated.View key={`${mode}${stuck}${tired}`} entering={calm(FadeIn)} exiting={calm(FadeOut)} className="mx-8 rounded-2xl bg-black/60 px-4 py-2.5">
+          <Text variant="label" tone="ivory" className="text-center" accessibilityLiveRegion="polite">{busy ? t('Reading…') : t(stuck || tired ? STUCK[mode] : HELP[mode])}</Text>
         </Animated.View>
       </View>
 
