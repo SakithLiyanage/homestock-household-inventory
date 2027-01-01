@@ -250,6 +250,9 @@ CHANGE 90.00`));
   test('a number that is part of one name is not a quantity', () => {
     expect(parseReceipt(linesFromText('CITY MART\nCREAM SODA 7 200.00\nRICE 500.00\nTOTAL 700.00')).items[0]).toMatchObject({ name: 'Cream Soda 7', quantity: 1 });
   });
+  test('a name that ends in "rs" keeps it', () => {
+    expect(parseReceipt(linesFromText('CITY MART\nCREAM CRACKERS 350.00\nRED RICE Rs.500.00\nTOTAL 850.00')).items.map((i) => i.name)).toEqual(['Cream Crackers', 'Red Rice']);
+  });
   test('"x1" is not part of the name', () => {
     expect(parseReceipt(linesFromText('TEST ELECTRICALS\nLED BULB 9W  x1\n  Rs 950.00\nTOTAL Rs 950.00')).items).toEqual([{ name: 'Led Bulb 9w', quantity: 1, unitPrice: 95000, total: 95000 }]);
   });

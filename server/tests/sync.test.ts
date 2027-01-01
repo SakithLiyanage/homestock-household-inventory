@@ -95,6 +95,20 @@ describe('phones that were offline', () => {
     expect(a.stock(m.productId)).toBe(3);
     expect(a.rejected).toHaveLength(0);
   });
+  it('agrees with the server after a bill is put away and a place is deleted offline', async () => {
+    const pantry = Object.values(a.view.storageLocations).find((l) => l.key === 'pantry')!._id;
+    const [expenseId, itemId] = [id(), id()];
+    await a.do('expense.create', { _id: expenseId, date: todayIn('Asia/Colombo'), items: [{ _id: itemId, name: 'Dhal', quantity: 1, unitPrice: 400_00 }], total: 400_00 });
+    await a.do('expense.stock', { expenseId, items: [{ itemId, productId: id(), batchId: id(), quantity: 1, locationId: pantry }] });
+    await a.do('location.delete', { locationId: pantry });
+    // Thaththa, also offline, still puts something there.
+    const m = milk();
+    await b.do('inventory.add', { ...m.payload, batch: { ...m.payload.batch, locationId: pantry } });
+    await a.sync(); await b.sync(); await a.sync();
+    expect([...a.rejected, ...b.rejected]).toEqual([]);
+    expect(b.view).toEqual(a.view);
+    expect(Object.values(a.view.inventoryBatches).map((x) => x.locationId)).toEqual([null, null]);
+  });
   it('ends up identical after a long, random, interleaved week', async () => {
     let seed = 42;
     const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31;

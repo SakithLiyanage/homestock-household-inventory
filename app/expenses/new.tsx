@@ -33,7 +33,7 @@ function Form({ existing }: { existing?: Expense }) {
   const c = useColors();
   const router = useRouter();
   const today = useToday();
-  const { currency } = useHousehold();
+  const { currency, allowed } = useHousehold();
   const categories = useCategories();
   const expenses = useData((s) => s.view.expenses);
   const receipt = useDraft((s) => s.receipt);
@@ -106,7 +106,10 @@ function Form({ existing }: { existing?: Expense }) {
       await dispatch('expense.update', { expenseId: existing._id, changes: { ...pick(values), ...(changePhoto && { receiptUrl: null }) }, base: { ...pick(before), ...(changePhoto && { receiptUrl: existing.receiptUrl }) } }, photo ? [{ path: 'changes.receiptUrl', uri: photo }] : []);
     }, existing ? t('Saved') : t('{amount} added to expenses', { amount: formatMoney(total, currency) }));
     setBusy(false);
-    if (ok) { if (router.canGoBack()) router.back(); else router.replace('/expenses'); }
+    if (!ok) return;
+    // The food on a scanned bill usually goes into the kitchen, so that is the next step.
+    if (!existing && applied?.scan.items.length && mode === 'items' && allowed('inventory')) { router.replace(`/expenses/stock?id=${ids.expense}&scanned=1`); return; }
+    if (router.canGoBack()) router.back(); else router.replace('/expenses');
   };
 
   const shownPhoto = photo ?? (photoRemoved ? null : (existing?.receiptUrl ?? null));

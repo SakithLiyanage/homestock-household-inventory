@@ -75,6 +75,44 @@ describe('shopping', () => {
   });
 });
 
+describe('a bill put into stock', () => {
+  const line = (name: string, unitPrice: number, quantity = 1) => ({ _id: id(), name, quantity, unitPrice });
+  const put = (itemId: string, quantity = 1, productId = id()) => ({ itemId, productId, batchId: id(), quantity });
+
+  it('adds the chosen items once, at the price paid after the discount, without counting the money again', async () => {
+    const b = await addMember(a, h);
+    const expenseId = id();
+    const [rice, soap, bag] = [line('Red rice', 300_00, 2), line('Soap', 200_00), line('Bag', 200_00)];
+    await push(a, h, op('expense.create', { _id: expenseId, date: today, store: 'Keells', items: [rice, soap, bag], discount: 100_00, total: 900_00 }));
+    const stock = () => op('expense.stock', { expenseId, items: [put(rice._id, 2), put(soap._id)] });
+    const res = await Promise.all([a, b].map((p) => push(p, h, stock())));
+    expect(res.flat().map((r) => r.status).sort()).toEqual(['applied', 'rejected']);
+    const { changes } = await pullAll(a, h);
+    expect(changes['expenses']).toHaveLength(1);
+    expect(changes['expenses']![0]).toMatchObject({ total: 900_00, discount: 100_00 });
+    expect(changes['inventoryBatches']!.map((x) => [x.quantity, x.purchasePrice, x.purchaseDate, x.expenseId]).sort()).toEqual([[1, 180_00, today, expenseId], [2, 540_00, today, expenseId]]);
+    // What was left out can still be added later; what is in stock cannot be added twice.
+    const again = await push(a, h, op('expense.stock', { expenseId, items: [put(bag._id)] }), op('expense.stock', { expenseId, items: [put(rice._id)] }));
+    expect(again.map((r) => r.status)).toEqual(['applied', 'rejected']);
+    expect((await pullAll(a, h)).changes['products']).toHaveLength(3);
+  });
+
+  it('adds to a product the family already has, and changes nothing when one line is wrong', async () => {
+    const m = milk({ quantity: 1 });
+    const expenseId = id();
+    const fresh = line('MILK 1L', 450_00);
+    await push(a, h, op('inventory.add', m.payload), op('expense.create', { _id: expenseId, date: today, items: [fresh], total: 450_00 }));
+    const res = await push(a, h, op('expense.stock', { expenseId, items: [put(fresh._id, 1, m.productId), put(fresh._id, 1, m.productId)] }), op('expense.stock', { expenseId, items: [put(fresh._id, 1, m.productId), put(id())] }));
+    expect(res.map((r) => r.code)).toEqual(['CONFLICT', 'NOT_FOUND']);
+    expect((await pullAll(a, h)).changes['inventoryBatches']).toHaveLength(1);
+    await api(a, h).post(`/expenses/${expenseId}/stock`).send({ items: [put(fresh._id, 1, m.productId)] }).expect(200);
+    const { changes } = await pullAll(a, h);
+    expect(changes['products']).toHaveLength(1);
+    expect(changes['inventoryBatches']).toHaveLength(2);
+    expect(changes['expenses']![0].items[0].productId).toBe(m.productId);
+  });
+});
+
 describe('waste', () => {
   it('values what was thrown away and admits when the price is unknown', async () => {
     const [priced, unpriced] = [milk({ quantity: 4, price: 1000_00 }), milk({ quantity: 1 })];

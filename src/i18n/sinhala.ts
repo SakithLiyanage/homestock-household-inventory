@@ -756,6 +756,26 @@ export const SINHALA: readonly Row[] = [
   ['1 change could not be saved. See Sync status', 'වෙනසක් සුරැකිය නොහැකි වුණා. “සමමුහුර්තය” බලන්න'],
   ['{n} changes could not be saved. See Sync status', 'වෙනස්කම් {n}ක් සුරැකිය නොහැකි වුණා. “සමමුහුර්තය” බලන්න'],
 
+  // Categories and places, and putting a bill away
+  ['Categories and places', 'වර්ග සහ ස්ථාන'],
+  ['Categories', 'වර්ග'],
+  ['Places', 'ස්ථාන'],
+  ['Rename category', 'වර්ගයේ නම වෙනස් කරන්න'],
+  ['Rename place', 'ස්ථානයේ නම වෙනස් කරන්න'],
+  ['Delete category', 'වර්ගය මකන්න'],
+  ['Delete place', 'ස්ථානය මකන්න'],
+  ['Your products stay. Choose where they go.', 'ඔබේ බඩු මැකෙන්නේ නැත. ඒවා යන තැන තෝරන්න.'],
+  ['No products are in it.', 'මෙහි බඩු කිසිවක් නැත.'],
+  ['Move to', 'ගෙන යන්නේ'],
+  ['deleted the category {name}', '{name} වර්ගය මකා දැමුවා'],
+  ['deleted the place {name}', '{name} ස්ථානය මකා දැමුවා'],
+  ['Nothing to put away', 'අස් කරන්න කිසිවක් නැත'],
+  ['Everything on this bill is already in your inventory.', 'මේ බිලේ සියල්ල දැනටමත් ඔබේ බඩු ලැයිස්තුවේ ඇත.'],
+  ['The bill is saved in your expenses. Turn off what you do not keep at home, such as bags.', 'බිල වියදම්වල සුරැකුවා. බෑග් වැනි ගෙදර තබා නොගන්නා දේ අක්‍රිය කරන්න.'],
+  ['Stays out of the inventory', 'බඩු ලැයිස්තුවට එක් නොවේ'],
+  ['Set expiry date, amount and place', 'කල් ඉකුත්වන දිනය, ප්‍රමාණය සහ ස්ථානය දෙන්න'],
+  ['Put these in the inventory', 'මේවා බඩු ලැයිස්තුවට දමන්න'],
+
   // Shopping
   ['{n} products are in your inventory and {amount} is in your expenses.', 'බඩු {n}ක් ලැයිස්තුවට සහ {amount} වියදම්වලට එක් වුණා.'],
   ['{n} products are in your inventory.', 'බඩු {n}ක් ලැයිස්තුවට එක් වුණා.'],
@@ -899,6 +919,7 @@ export const MESSAGES: readonly Row[] = [
   ['Enter at least one price to record an expense', 'වියදමක් සටහන් කරන්න අවම වශයෙන් එක් මිලක් ඇතුළත් කරන්න'],
   ['Enter a price to record an expense', 'වියදමක් සටහන් කරන්න මිලක් ඇතුළත් කරන්න'],
   ['This category already exists', 'මේ වර්ගය දැනටමත් ඇත'],
+  ['Choose a different one to move things to', 'බඩු ගෙන යන්න වෙනත් එකක් තෝරන්න'],
   ['This location already exists', 'මේ ස්ථානය දැනටමත් ඇත'],
   // Forms
   ['This date does not exist', 'එවැනි දිනයක් නැත'],

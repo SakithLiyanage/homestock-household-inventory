@@ -13,9 +13,10 @@ import { attempt } from '@/utils/attempt';
 
 const TITLE: Record<CommandName, string> = {
   'inventory.add': 'Add stock', 'product.update': 'Edit product', 'product.delete': 'Delete product', 'batch.update': 'Edit packet', 'batch.adjust': 'Correct amount', 'batch.discard': 'Discard', 'batch.transfer': 'Move',
-  'batch.delete': 'Delete packet', 'stock.consume': 'Use', 'stock.undo': 'Undo', 'expense.create': 'Add expense', 'expense.update': 'Edit expense', 'expense.delete': 'Delete expense', 'budget.set': 'Set budget',
+  'batch.delete': 'Delete packet', 'stock.consume': 'Use', 'stock.undo': 'Undo', 'expense.create': 'Add expense', 'expense.update': 'Edit expense', 'expense.delete': 'Delete expense', 'expense.stock': 'Put away shopping', 'budget.set': 'Set budget',
   'list.create': 'New list', 'list.rename': 'Rename list', 'list.delete': 'Delete list', 'list.checkout': 'Put away shopping', 'item.add': 'Add item', 'item.update': 'Edit item', 'item.setPurchased': 'Tick item', 'item.remove': 'Remove item',
-  'category.create': 'New category', 'location.create': 'New place', 'household.update': 'Edit home',
+  'category.create': 'New category', 'location.create': 'New place', 'category.rename': 'Rename category', 'category.delete': 'Delete category', 'location.rename': 'Rename place', 'location.delete': 'Delete place',
+  'household.update': 'Edit home',
   'warranty.create': 'Add a warranty', 'warranty.update': 'Edit warranty', 'warranty.replace': 'Got a replacement', 'warranty.delete': 'Delete warranty',
 };
 const FIELD: Record<string, string> = { name: 'Name', brand: 'Brand', notes: 'Notes', expiry: 'Expiry date', purchasePrice: 'Price', store: 'Shop', unit: 'Unit', items: 'Items', date: 'Date', location: 'Town or address', currency: 'Currency',
@@ -47,9 +48,11 @@ export default function SyncScreen() {
 }
 
 const nameIn = (e: OutboxEntry): string | undefined => {
-  const p = e.payload as { name?: string; product?: { name?: string }; productId?: string; warrantyId?: string; changes?: { name?: string }; store?: string };
+  const p = e.payload as { name?: string; product?: { name?: string }; productId?: string; warrantyId?: string; expenseId?: string; categoryId?: string; locationId?: string; changes?: { name?: string }; store?: string };
   const id = p.productId;
-  return p.product?.name ?? p.name ?? p.changes?.name ?? (id ? useData.getState().view.products[id]?.name : undefined) ?? (p.warrantyId ? useData.getState().view.warranties[p.warrantyId]?.name : undefined) ?? p.store ?? undefined;
+  const { view } = useData.getState();
+  return p.product?.name ?? p.name ?? p.changes?.name ?? (id ? view.products[id]?.name : undefined) ?? (p.warrantyId ? view.warranties[p.warrantyId]?.name : undefined) ?? (e.type.startsWith('category.') ? view.categories[p.categoryId ?? '']?.name : undefined)
+    ?? (e.type.startsWith('location.') ? view.storageLocations[p.locationId ?? '']?.name : undefined) ?? (p.store || view.expenses[p.expenseId ?? '']?.store || undefined);
 };
 
 /** Someone else changed the same thing, or it is no longer possible. The user decides; nothing is overwritten silently. */

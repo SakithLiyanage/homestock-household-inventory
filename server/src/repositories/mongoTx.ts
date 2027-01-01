@@ -31,6 +31,9 @@ export class MongoTx implements Tx {
   async remove(collection: CollectionName, id: string): Promise<void> {
     await this.update(collection, id, { deleted: true } as Partial<Collections[typeof collection]>);
   }
+  async wasDeleted(collection: CollectionName, id: string): Promise<boolean> {
+    return !!(await MODELS[collection].exists({ _id: id, householdId: this.householdId, deleted: true }).session(this.session));
+  }
   newId(): string {
     return new mongoose.Types.ObjectId().toHexString();
   }

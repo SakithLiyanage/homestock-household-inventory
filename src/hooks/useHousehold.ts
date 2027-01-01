@@ -95,6 +95,8 @@ export function useCategories() {
     map, options, byKey: (key: string | null) => Object.values(map).find((c) => c.key === key)?._id ?? null,
     label: (id: string | null | undefined) => { const c = id ? map[id] : undefined; return c ? (c.key ? t(c.name) : c.name) : t('No category'); },
     create: async (name: string) => { const _id = newId(); await dispatch('category.create', { _id, name }); return _id; },
+    rename: (categoryId: string, name: string) => dispatch('category.rename', { categoryId, name }),
+    remove: (categoryId: string, moveTo: string | null) => dispatch('category.delete', { categoryId, moveTo }),
   };
 }
 export function useLocations() {
@@ -105,5 +107,7 @@ export function useLocations() {
     map, options, byKey: (key: string) => Object.values(map).find((l) => l.key === key)?._id ?? null,
     label: (id: string | null | undefined) => { const l = id ? map[id] : undefined; return l ? (l.key ? t(l.name) : l.name) : t('No location'); },
     create: async (name: string) => { const _id = newId(); await dispatch('location.create', { _id, name }); return _id; },
+    rename: (locationId: string, name: string) => dispatch('location.rename', { locationId, name }),
+    remove: (locationId: string, moveTo: string | null) => dispatch('location.delete', { locationId, moveTo }),
   };
 }

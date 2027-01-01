@@ -31,6 +31,7 @@ The server never trusts the phone: it checks the session, the membership, the ro
 | Two people edit | Edits send the changed fields and the values they started from. Different fields merge. The same field gives `CONFLICT`, and the person chooses in More → Sync. |
 | Using stock | Sent as "use 0.5 kg", never as "the stock is now 1 kg", so two people can use the same packet offline. |
 | No longer possible | For example not enough left. Shown in More → Sync; never dropped silently. |
+| Place or category gone | A product added offline to a place or category that was deleted meanwhile is still saved, without one. |
 | Photos | Uploaded just before the command that needs them. If only the photo fails, the rest is still saved. |
 
 ## Values

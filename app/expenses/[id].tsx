@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Pencil } from 'lucide-react-native';
+import { PackagePlus, Pencil } from 'lucide-react-native';
 import { formatDay } from '@shared/dates';
+import { notInStock } from '@shared/inventory';
 import { formatMoney, formatQty } from '@shared/numbers';
-import { DangerButton, EmptyState, IconButton, ListRow, Screen, Section, Surface, Text, ZoomableImage } from '@/components';
+import { DangerButton, EmptyState, IconButton, ListRow, Screen, SecondaryButton, Section, Surface, Text, ZoomableImage } from '@/components';
 import { useCategories, useHousehold } from '@/hooks/useHousehold';
 import { useT } from '@/i18n';
 import { dispatch, useData } from '@/stores/data';
@@ -17,9 +18,12 @@ export default function ExpenseDetails() {
   const { currency, allowed, nameOf } = useHousehold();
   const categories = useCategories();
   const products = useData((s) => s.view.products);
+  const batches = useData((s) => s.view.inventoryBatches);
   const expense = useData((s) => s.view.expenses[id ?? '']);
   if (!expense) return <Screen title={t('Expense')}><EmptyState illustration="wallet" title={t('This expense is gone')} message={t('Someone in your family may have deleted it.')} /></Screen>;
   const money = (v: number) => formatMoney(v, currency);
+  // A single amount such as the electricity bill has nothing to put away.
+  const canStock = allowed('inventory') && (expense.items.length > 1 || !!expense.receiptUrl) && notInStock(expense, Object.values(batches)).length > 0;
   const remove = async () => {
     if (!(await confirm({ title: t('Delete this expense?'), message: t('{amount} is taken out of your spending. Products in the inventory stay.', { amount: money(expense.total) }), confirm: t('Delete'), danger: true }))) return;
     if (await attempt(() => dispatch('expense.delete', { expenseId: expense._id }), t('Deleted'))) router.back();
@@ -35,6 +39,7 @@ export default function ExpenseDetails() {
           ))}
           {expense.discount ? <ListRow title={t('Discount')} right={<Text variant="strong">−{money(expense.discount)}</Text>} /> : null}
         </Surface>
+        {canStock ? <SecondaryButton icon={PackagePlus} label={t('Put these in the inventory')} onPress={() => router.push(`/expenses/stock?id=${expense._id}`)} /> : null}
       </Section>
       <Surface>
         <ListRow first title={t(PAYMENT_LABEL[expense.paymentMethod])} subtitle={t('Paid with')} />

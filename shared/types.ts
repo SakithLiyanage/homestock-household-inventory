@@ -156,7 +156,7 @@ export type ActivityType =
   | 'product.added' | 'product.updated' | 'product.deleted' | 'stock.consumed' | 'stock.discarded' | 'stock.adjusted'
   | 'stock.moved' | 'stock.undone' | 'expense.added' | 'expense.updated' | 'expense.deleted' | 'budget.set'
   | 'list.created' | 'list.updated' | 'list.deleted' | 'list.checkout'
-  | 'warranty.added' | 'warranty.updated' | 'warranty.replaced' | 'warranty.deleted' | 'household.updated' | 'member.joined' | 'member.left' | 'member.role';
+  | 'warranty.added' | 'warranty.updated' | 'warranty.replaced' | 'warranty.deleted' | 'category.deleted' | 'location.deleted' | 'household.updated' | 'member.joined' | 'member.left' | 'member.role';
 export interface Activity extends Base {
   type: ActivityType;
   userId: string;

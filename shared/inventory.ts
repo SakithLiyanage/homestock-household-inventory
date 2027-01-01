@@ -1,5 +1,6 @@
 import { diffDays, effectiveDay, type FlexibleDate } from './dates';
 import { roundQty, subQty, sumQty } from './numbers';
+import type { Batch, Expense, ExpenseItem } from './types';
 
 export type ExpiryBucket = 'expired' | 'today' | 'soon' | 'week' | 'month' | 'later' | 'none';
 
@@ -53,6 +54,12 @@ export function allocateFefo(batches: readonly BatchLike[], quantity: number, to
     remaining = subQty(remaining, take);
   }
   return remaining > 0 ? null : out;
+}
+
+/** The lines of a bill that were not put into stock with it. `batches` may be all of them or only those of this bill. */
+export function notInStock(expense: Pick<Expense, '_id' | 'items'>, batches: readonly Pick<Batch, 'expenseId' | 'productId'>[]): ExpenseItem[] {
+  const stocked = new Set(batches.filter((b) => b.expenseId === expense._id).map((b) => b.productId));
+  return expense.items.filter((i) => !i.productId || !stocked.has(i.productId));
 }
 
 export const totalQuantity = (batches: readonly BatchLike[]): number => sumQty(batches.map((b) => b.quantity));

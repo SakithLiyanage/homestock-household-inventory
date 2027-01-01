@@ -72,7 +72,7 @@ function Navigator() {
       <Stack.Protected guard={signedIn && !householdId}><Stack.Screen name="(setup)/setup" options={{ animation: 'fade' }} /></Stack.Protected>
       <Stack.Protected guard={home}>
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-        {['capture', 'products/[id]', 'products/confirm', 'products/edit', 'products/batch', 'inventory/activity', 'expiry/index', 'expenses/new', 'expenses/[id]', 'expenses/budget', 'shopping/index', 'shopping/[id]', 'shopping/checkout',
+        {['capture', 'products/[id]', 'products/confirm', 'products/edit', 'products/batch', 'inventory/activity', 'inventory/groups', 'expiry/index', 'expenses/new', 'expenses/[id]', 'expenses/budget', 'expenses/stock', 'shopping/index', 'shopping/[id]', 'shopping/checkout',
           'analytics/waste', 'warranties/index', 'warranties/[id]', 'warranties/edit', 'household/index', 'household/invite', 'household/edit', 'household/add', 'notifications', 'voice', 'settings/profile', 'settings/notifications', 'settings/appearance', 'settings/dashboard',
           'settings/security', 'settings/privacy', 'settings/sync'].map((name) => <Stack.Screen key={name} name={name} />)}
       </Stack.Protected>

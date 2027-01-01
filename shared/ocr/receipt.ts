@@ -15,7 +15,8 @@ export interface ReceiptScan {
   balanced: boolean;
 }
 
-const AMOUNT = /(?:RS\.?\s*)?(\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,7}\.\d{2})\s*[A-Z]?\s*$/i;
+/** "Rs" has to stand alone: in "CRACKERS 350.00" it belongs to the name. */
+const AMOUNT = /(?:\bRS\.?\s*)?(\d{1,3}(?:,\d{3})+\.\d{2}|\d{1,7}\.\d{2})\s*[A-Z]?\s*$/i;
 const TOTAL = /^\W*(grand\s*total|net\s*(total|amount|payable)|total\s*(amount|payable|due|lkr|rs\.?)?|amount\s*(due|payable))\b/i;
 const NOT_ITEM = /(sub\s*-?\s*total|total|cash|change|balance|card|visa|master|amex|tax|vat|discount|saving|points?|loyalty|tender|paid|round|qty|items?\b.*\d+$|invoice|receipt|cashier|tel|thank)/i;
 const QTY_PRICE = /(\d{1,4}(?:\.\d{1,3})?)\s*(?:kg|g|l|pcs?|nos?)?\s*[xX*@×]\s*(?:RS\.?\s*)?(\d{1,3}(?:,\d{3})*\.\d{2}|\d+(?:\.\d{1,2})?)/i;

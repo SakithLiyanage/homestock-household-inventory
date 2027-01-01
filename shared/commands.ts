@@ -1,5 +1,6 @@
+import { netItemTotals } from './analytics';
 import { diffDays, effectiveDay } from './dates';
-import { allocateFefo, type Allocation } from './inventory';
+import { allocateFefo, notInStock, type Allocation } from './inventory';
 import { addQty, lineTotal, proportionalValue, subQty } from './numbers';
 import { WARRANTY_ORDER, type CommandInput, type CommandName, type CommandPayload } from './schemas';
 import type {
@@ -19,6 +20,8 @@ export interface Tx {
   insert<C extends CollectionName>(collection: C, doc: NewDoc<C>): Promise<Collections[C]>;
   update<C extends CollectionName>(collection: C, id: string, changes: Partial<Collections[C]>): Promise<void>;
   remove(collection: CollectionName, id: string): Promise<void>;
+  /** True when this household had the record and deleted it. */
+  wasDeleted(collection: CollectionName, id: string): Promise<boolean>;
   newId(): string;
 }
 
@@ -53,8 +56,35 @@ async function need<C extends CollectionName>(tx: Tx, collection: C, id: string,
 }
 
 /** References must point inside the same household; `get` is household-scoped, so a foreign id is simply not found. */
-async function checkRef(tx: Tx, collection: 'categories' | 'storageLocations' | 'products', id: string | null | undefined, label: string) {
+async function checkRef(tx: Tx, collection: 'products', id: string | null | undefined, label: string) {
   if (id) await need(tx, collection, id, label);
+}
+
+/**
+ * The category or place to store. One that was deleted in the meantime becomes "none": someone who was offline
+ * must not lose the product they added because of it.
+ */
+async function liveRef(tx: Tx, collection: 'categories' | 'storageLocations', id: string | null | undefined): Promise<string | null> {
+  if (!id || (await tx.get(collection, id))) return id ?? null;
+  if (await tx.wasDeleted(collection, id)) return null;
+  throw new CommandError('NOT_FOUND', collection === 'categories' ? 'This category no longer exists' : 'This location no longer exists');
+}
+async function liveCategories<T extends { categoryId: string | null }>(tx: Tx, items: readonly T[]): Promise<T[]> {
+  const result: T[] = [];
+  // One after the other: a MongoDB transaction cannot run queries side by side.
+  for (const i of items) result.push({ ...i, categoryId: await liveRef(tx, 'categories', i.categoryId) });
+  return result;
+}
+
+/** Where the things of a deleted category or place go: to another one, or to none. */
+async function moveTarget(tx: Tx, collection: 'categories' | 'storageLocations', from: string, to: string | null): Promise<string | null> {
+  if (to === from) throw new CommandError('INVALID', 'Choose a different one to move things to');
+  return liveRef(tx, collection, to);
+}
+
+async function checkNewName(tx: Tx, collection: 'categories' | 'storageLocations', name: string, self?: string) {
+  if (!(await tx.find(collection, {})).some((c) => c._id !== self && c.name.toLowerCase() === name.toLowerCase())) return;
+  throw new CommandError('INVALID', collection === 'categories' ? 'This category already exists' : 'This location already exists');
 }
 
 async function log(tx: Tx, ctx: CommandContext, type: ActivityType, entityId: string | null, params: Activity['params']) {
@@ -130,15 +160,15 @@ const handlers: { [N in CommandName]: Handler<N> } = {
       const twin = p.product.barcode ? (await tx.find('products', { barcode: p.product.barcode }))[0] : undefined;
       if (twin && twin.unit === p.product.unit) product = twin;
       else {
-        await checkRef(tx, 'categories', p.product.categoryId, 'category');
-        await checkRef(tx, 'storageLocations', p.product.defaultLocationId, 'location');
-        product = await tx.insert('products', p.product);
+        product = await tx.insert('products', {
+          ...p.product, categoryId: await liveRef(tx, 'categories', p.product.categoryId), defaultLocationId: await liveRef(tx, 'storageLocations', p.product.defaultLocationId),
+        });
       }
     }
     if (!product) throw new CommandError('NOT_FOUND', 'This product no longer exists');
-    await checkRef(tx, 'storageLocations', p.batch.locationId, 'location');
+    const locationId = await liveRef(tx, 'storageLocations', p.batch.locationId);
     const price = p.batch.purchasePrice;
-    await insertBatch(tx, ctx, { ...p.batch, productId: product._id, expenseId: p.expense?._id ?? null });
+    await insertBatch(tx, ctx, { ...p.batch, locationId, productId: product._id, expenseId: p.expense?._id ?? null });
     if (p.expense && price) {
       await tx.insert('expenses', {
         _id: p.expense._id, store: p.expense.store, date: p.batch.purchaseDate ?? ctx.day, discount: 0, total: price,
@@ -151,9 +181,9 @@ const handlers: { [N in CommandName]: Handler<N> } = {
 
   async 'product.update'(tx, p, ctx) {
     const product = await need(tx, 'products', p.productId, 'product');
-    const changes = mergePatch<Partial<Product>>(product, p.changes, p.base);
-    await checkRef(tx, 'categories', changes.categoryId, 'category');
-    await checkRef(tx, 'storageLocations', changes.defaultLocationId, 'location');
+    const changes = { ...mergePatch<Partial<Product>>(product, p.changes, p.base) };
+    if (changes.categoryId) changes.categoryId = await liveRef(tx, 'categories', changes.categoryId);
+    if (changes.defaultLocationId) changes.defaultLocationId = await liveRef(tx, 'storageLocations', changes.defaultLocationId);
     if (changes.barcode) {
       const twin = (await tx.find('products', { barcode: changes.barcode })).find((x) => x._id !== product._id);
       if (twin) throw new CommandError('INVALID', `${twin.name} already uses this barcode`);
@@ -284,8 +314,7 @@ const handlers: { [N in CommandName]: Handler<N> } = {
   },
 
   async 'expense.create'(tx, p, ctx) {
-    for (const i of p.items) await checkRef(tx, 'categories', i.categoryId, 'category');
-    const items = buildExpenseItems(p.items);
+    const items = buildExpenseItems(await liveCategories(tx, p.items));
     const total = expenseTotal(items, p.discount);
     if (total !== p.total) throw new CommandError('INVALID', 'The total does not match the items', { expected: total });
     await tx.insert('expenses', { ...p, items, total, createdBy: ctx.userId });
@@ -303,7 +332,7 @@ const handlers: { [N in CommandName]: Handler<N> } = {
       { ...rest, ...(newItems && { items: bare(newItems) }) },
       { ...restBase, ...(baseItems && { items: bare(baseItems) }) },
     );
-    const items = newItems ? buildExpenseItems(newItems) : expense.items;
+    const items = newItems ? buildExpenseItems(await liveCategories(tx, newItems)) : expense.items;
     const total = expenseTotal(items, rest.discount ?? expense.discount);
     const changes: Partial<Expense> = { ...rest, items, total };
     await tx.update('expenses', expense._id, changes);
@@ -314,6 +343,32 @@ const handlers: { [N in CommandName]: Handler<N> } = {
     const expense = await need(tx, 'expenses', p.expenseId, 'expense');
     await tx.remove('expenses', expense._id);
     await log(tx, ctx, 'expense.deleted', null, { store: expense.store, amount: expense.total });
+  },
+
+  /** Puts what is on a bill into stock. The bill itself was already counted, so no money is added here. */
+  async 'expense.stock'(tx, p, ctx) {
+    const expense = await need(tx, 'expenses', p.expenseId, 'expense');
+    const open = notInStock(expense, await tx.find('inventoryBatches', { expenseId: expense._id }));
+    const paid = netItemTotals(expense);
+    const linked = new Map<string, string>();
+    for (const entry of p.items) {
+      const line = expense.items.find((i) => i._id === entry.itemId);
+      if (!line) throw new CommandError('NOT_FOUND', 'This item no longer exists');
+      // Two people putting away the same bill, or one line sent twice, must not double the stock.
+      if (!open.includes(line) || linked.has(line._id)) throw new CommandError('CONFLICT', `${line.name} was already added to your inventory`);
+      const locationId = await liveRef(tx, 'storageLocations', entry.locationId);
+      const product = (await tx.get('products', entry.productId)) ?? (await tx.insert('products', {
+        _id: entry.productId, name: line.name, brand: '', barcode: null, categoryId: await liveRef(tx, 'categories', line.categoryId), unit: entry.unit,
+        defaultLocationId: locationId, lowStockThreshold: null, imageUrl: null, notes: '',
+      }));
+      await insertBatch(tx, ctx, {
+        _id: entry.batchId, productId: product._id, quantity: entry.quantity, expiry: entry.expiry, manufactureDate: null, purchaseDate: expense.date,
+        purchasePrice: paid[expense.items.indexOf(line)] ?? null, locationId, batchNumber: '', notes: '', expenseId: expense._id,
+      });
+      linked.set(line._id, product._id);
+    }
+    await tx.update('expenses', expense._id, { items: expense.items.map((i) => ({ ...i, productId: linked.get(i._id) ?? i.productId })) });
+    await log(tx, ctx, 'list.checkout', expense._id, { name: expense.store, count: p.items.length });
   },
 
   async 'budget.set'(tx, p, ctx) {
@@ -343,16 +398,15 @@ const handlers: { [N in CommandName]: Handler<N> } = {
   async 'item.add'(tx, p, ctx) {
     const list = await need(tx, 'shoppingLists', p.listId, 'list');
     await checkRef(tx, 'products', p.productId, 'product');
-    await checkRef(tx, 'categories', p.categoryId, 'category');
-    await tx.insert('shoppingListItems', { ...p, purchased: false, purchasedBy: null, batchId: null });
+    await tx.insert('shoppingListItems', { ...p, categoryId: await liveRef(tx, 'categories', p.categoryId), purchased: false, purchasedBy: null, batchId: null });
     await log(tx, ctx, 'list.updated', list._id, { name: list.name, item: p.name });
   },
 
   async 'item.update'(tx, p) {
     await need(tx, 'shoppingListItems', p.itemId, 'item');
     await checkRef(tx, 'products', p.changes.productId, 'product');
-    await checkRef(tx, 'categories', p.changes.categoryId, 'category');
-    await tx.update('shoppingListItems', p.itemId, p.changes);
+    const { categoryId } = p.changes;
+    await tx.update('shoppingListItems', p.itemId, categoryId ? { ...p.changes, categoryId: await liveRef(tx, 'categories', categoryId) } : p.changes);
   },
 
   async 'item.setPurchased'(tx, p, ctx) {
@@ -374,17 +428,17 @@ const handlers: { [N in CommandName]: Handler<N> } = {
       if (item.listId !== list._id) throw new CommandError('INVALID', 'This item belongs to another list');
       // Two people checking out the same trip: the second must not double the stock.
       if (item.batchId) throw new CommandError('CONFLICT', `${item.name} was already added to your inventory`);
-      await checkRef(tx, 'storageLocations', entry.locationId, 'location');
+      const locationId = await liveRef(tx, 'storageLocations', entry.locationId);
       const product =
         (item.productId ? await tx.get('products', item.productId) : null) ??
         (await tx.get('products', entry.productId)) ??
         (await tx.insert('products', {
           _id: entry.productId, name: item.name, brand: '', barcode: null, categoryId: item.categoryId, unit: item.unit,
-          defaultLocationId: entry.locationId, lowStockThreshold: null, imageUrl: null, notes: '',
+          defaultLocationId: locationId, lowStockThreshold: null, imageUrl: null, notes: '',
         }));
       await insertBatch(tx, ctx, {
         _id: entry.batchId, productId: product._id, quantity: entry.quantity, expiry: entry.expiry, manufactureDate: null,
-        purchaseDate: p.date, purchasePrice: entry.price, locationId: entry.locationId, batchNumber: '', notes: '', expenseId: p.expenseId,
+        purchaseDate: p.date, purchasePrice: entry.price, locationId, batchNumber: '', notes: '', expenseId: p.expenseId,
       });
       await tx.update('shoppingListItems', item._id, {
         purchased: true, purchasedBy: item.purchasedBy ?? ctx.userId, batchId: entry.batchId, productId: product._id,
@@ -433,17 +487,48 @@ const handlers: { [N in CommandName]: Handler<N> } = {
   },
 
   async 'category.create'(tx, p) {
-    if ((await tx.find('categories', {})).some((c) => c.name.toLowerCase() === p.name.toLowerCase())) {
-      throw new CommandError('INVALID', 'This category already exists');
-    }
+    await checkNewName(tx, 'categories', p.name);
     await tx.insert('categories', { ...p, icon: 'package', key: null });
   },
 
-  async 'location.create'(tx, p) {
-    if ((await tx.find('storageLocations', {})).some((c) => c.name.toLowerCase() === p.name.toLowerCase())) {
-      throw new CommandError('INVALID', 'This location already exists');
+  /** A built-in category keeps its key, so new products are still sorted into it. */
+  async 'category.rename'(tx, p) {
+    await need(tx, 'categories', p.categoryId, 'category');
+    await checkNewName(tx, 'categories', p.name, p.categoryId);
+    await tx.update('categories', p.categoryId, { name: p.name });
+  },
+
+  async 'category.delete'(tx, p, ctx) {
+    const category = await need(tx, 'categories', p.categoryId, 'category');
+    const categoryId = await moveTarget(tx, 'categories', category._id, p.moveTo);
+    for (const x of await tx.find('products', { categoryId: category._id })) await tx.update('products', x._id, { categoryId });
+    for (const x of await tx.find('shoppingListItems', { categoryId: category._id })) await tx.update('shoppingListItems', x._id, { categoryId });
+    for (const e of await tx.find('expenses', {})) {
+      if (!e.items.some((i) => i.categoryId === category._id)) continue;
+      await tx.update('expenses', e._id, { items: e.items.map((i) => (i.categoryId === category._id ? { ...i, categoryId } : i)) });
     }
+    await tx.remove('categories', category._id);
+    await log(tx, ctx, 'category.deleted', null, { name: category.name });
+  },
+
+  async 'location.create'(tx, p) {
+    await checkNewName(tx, 'storageLocations', p.name);
     await tx.insert('storageLocations', { ...p, icon: 'package', key: null });
+  },
+
+  async 'location.rename'(tx, p) {
+    await need(tx, 'storageLocations', p.locationId, 'location');
+    await checkNewName(tx, 'storageLocations', p.name, p.locationId);
+    await tx.update('storageLocations', p.locationId, { name: p.name });
+  },
+
+  async 'location.delete'(tx, p, ctx) {
+    const location = await need(tx, 'storageLocations', p.locationId, 'location');
+    const locationId = await moveTarget(tx, 'storageLocations', location._id, p.moveTo);
+    for (const x of await tx.find('products', { defaultLocationId: location._id })) await tx.update('products', x._id, { defaultLocationId: locationId });
+    for (const x of await tx.find('inventoryBatches', { locationId: location._id })) await tx.update('inventoryBatches', x._id, { locationId });
+    await tx.remove('storageLocations', location._id);
+    await log(tx, ctx, 'location.deleted', null, { name: location.name });
   },
 
   async 'household.update'(tx, p, ctx) {
@@ -458,6 +543,7 @@ export const COMMAND_PERMISSION: Record<CommandName, Permission> = {
   'inventory.add': 'inventory', 'product.update': 'inventory', 'product.delete': 'inventory', 'batch.update': 'inventory',
   'batch.adjust': 'inventory', 'batch.discard': 'inventory', 'batch.transfer': 'inventory', 'batch.delete': 'inventory',
   'stock.consume': 'inventory', 'stock.undo': 'inventory', 'category.create': 'inventory', 'location.create': 'inventory',
+  'category.rename': 'inventory', 'category.delete': 'inventory', 'location.rename': 'inventory', 'location.delete': 'inventory', 'expense.stock': 'inventory',
   'expense.create': 'expenses', 'expense.update': 'expenses', 'expense.delete': 'expenses', 'budget.set': 'budget',
   'list.create': 'shopping', 'list.rename': 'shopping', 'list.delete': 'shopping', 'item.add': 'shopping', 'item.update': 'shopping',
   'item.setPurchased': 'shopping', 'item.remove': 'shopping', 'list.checkout': 'shopping', 'household.update': 'household',

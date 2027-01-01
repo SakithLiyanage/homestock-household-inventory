@@ -44,6 +44,8 @@ class LocalTx implements Tx {
   async remove(c: CollectionName, id: string): Promise<void> {
     delete this.writable(c)[id];
   }
+  /** Ids used on this phone always came from its own data, so one that is missing was deleted. */
+  async wasDeleted(c: CollectionName, id: string): Promise<boolean> { return !this.tables[c]?.[id]; }
   newId(): string { return this.makeId(); }
 }
 

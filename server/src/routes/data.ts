@@ -77,7 +77,11 @@ inventoryRoutes.get('/transactions', async (req, res) => {
 });
 inventoryRoutes.post('/undo', command('stock.undo', body));
 inventoryRoutes.post('/categories', command('category.create', body));
+inventoryRoutes.patch('/categories/:id', command('category.rename', withId('categoryId')));
+inventoryRoutes.delete('/categories/:id', command('category.delete', (r) => ({ categoryId: r.params['id'], moveTo: r.query['moveTo'] })));
 inventoryRoutes.post('/locations', command('location.create', body));
+inventoryRoutes.patch('/locations/:id', command('location.rename', withId('locationId')));
+inventoryRoutes.delete('/locations/:id', command('location.delete', (r) => ({ locationId: r.params['id'], moveTo: r.query['moveTo'] })));
 
 export const batchRoutes = scoped();
 batchRoutes.get('/', async (req, res) => { res.json({ batches: await list(req, 'inventoryBatches') }); });
@@ -103,6 +107,7 @@ expenseRoutes.get('/', async (req, res) => {
 expenseRoutes.post('/', command('expense.create', body));
 expenseRoutes.get('/:id', async (req, res) => { res.json({ expense: await one(req, 'expenses') }); });
 expenseRoutes.patch('/:id', command('expense.update', withId('expenseId')));
+expenseRoutes.post('/:id/stock', command('expense.stock', withId('expenseId')));
 expenseRoutes.delete('/:id', command('expense.delete', (r) => ({ expenseId: r.params['id'] })));
 
 export const shoppingRoutes = scoped();

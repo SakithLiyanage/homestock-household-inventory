@@ -109,6 +109,13 @@ export const commandSchemas = {
   'expense.create': zNewExpense,
   'expense.update': z.object({ expenseId: zId }).and(patch(expenseFields)),
   'expense.delete': z.object({ expenseId: zId }),
+  'expense.stock': z.object({
+    expenseId: zId,
+    items: z.array(z.object({
+      itemId: zId, productId: zId, batchId: zId, quantity: zQty, unit: z.enum(UNITS).default('pcs'),
+      expiry: zFlexible.nullable().default(null), locationId: zId.nullable().default(null),
+    })).min(1, 'Choose at least one item').max(200),
+  }),
   'budget.set': z.object({ _id: zId, month: zMonth, amount: zMoney }),
   'list.create': z.object({ _id: zId, name: zName }),
   'list.rename': z.object({ listId: zId, name: zName }),
@@ -136,6 +143,11 @@ export const commandSchemas = {
   'warranty.delete': z.object({ warrantyId: zId }),
   'category.create': z.object({ _id: zId, name: zName }),
   'location.create': z.object({ _id: zId, name: zName }),
+  'category.rename': z.object({ categoryId: zId, name: zName }),
+  'location.rename': z.object({ locationId: zId, name: zName }),
+  /** `moveTo`: where the things in it go. null leaves them without one. */
+  'category.delete': z.object({ categoryId: zId, moveTo: zId.nullable().default(null) }),
+  'location.delete': z.object({ locationId: zId, moveTo: zId.nullable().default(null) }),
   'household.update': patch({ name: zName, location: text(120), currency: z.enum(CURRENCIES as [string, ...string[]]), timezone: z.string().refine(isValidTimezone, 'Unknown timezone') }),
 } as const;
 

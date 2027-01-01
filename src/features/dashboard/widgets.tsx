@@ -192,6 +192,8 @@ export function useActivityText() {
       case 'warranty.updated': return t('changed the warranty of {name}', { name });
       case 'warranty.replaced': return t('got a replacement for {name}', { name });
       case 'warranty.deleted': return t('deleted the warranty of {name}', { name });
+      case 'category.deleted': return t('deleted the category {name}', { name: t(name) });
+      case 'location.deleted': return t('deleted the place {name}', { name: t(name) });
       case 'household.updated': return t('changed the home settings');
       case 'member.joined': return t('joined the home');
       case 'member.left': return t('{name} left the home', { name });

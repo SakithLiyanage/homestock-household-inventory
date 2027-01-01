@@ -12,10 +12,10 @@ Splash
    │  ├─ Scan ......... /scan        barcode · packet · expiry date · bill
    │  ├─ Expenses ..... /expenses    totals, chart, shares, purchases
    │  └─ More ......... /more
-   ├─ Products ........ /products/[id] · confirm (add) · edit · batch · /inventory/activity
+   ├─ Products ........ /products/[id] · confirm (add) · edit · batch · /inventory/activity · /inventory/groups (categories and places)
    ├─ Camera .......... /capture     opened from a form, returns to it
    ├─ Expiry .......... /expiry      list and calendar
-   ├─ Expenses ........ /expenses/new · [id] · budget
+   ├─ Expenses ........ /expenses/new · [id] · budget · stock (put a bill away)
    ├─ Shopping ........ /shopping · [id] · checkout
    ├─ Warranties ...... /warranties · [id] · edit (add and change)
    ├─ Waste ........... /analytics/waste

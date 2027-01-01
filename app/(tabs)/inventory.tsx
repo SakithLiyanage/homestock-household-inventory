@@ -65,6 +65,10 @@ export default function Inventory() {
     if (FILTERS.includes(params.filter as Filter)) setFilter(params.filter as Filter);
   }
 
+  // This tab stays open in the background, so what it filters by may have been deleted since.
+  if (category !== 'all' && !categories.map[category]) setCategory('all');
+  if (location !== 'all' && !locations.map[location]) setLocation('all');
+
   const shown = useMemo(() => inventory.filter((i) => {
     if (!matches(i, filter)) return false;
     if (category !== 'all' && i.product.categoryId !== category) return false;
